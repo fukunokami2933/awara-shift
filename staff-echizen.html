@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="ja">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>シフト希望入力（武生店）</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&display=swap"
+      rel="stylesheet"
+    />
+    <style>
+      :root {
+        color-scheme: light;
+        --bg: #f2f1ee;
+        --surface: #ffffff;
+        --surface-alt: #e9e7e2;
+        --ink: #211d19;
+        --dim: #6d675f;
+        --border: #d8d3cb;
+        --accent: #bc3222;
+        --accent-dark: #9c2718;
+        --accent-ink: #ffffff;
+        --day-bg: #fbe3ae;
+        --day-ink: #7c4d03;
+        --day-border: #e5b95c;
+        --night-bg: #2f4a75;
+        --night-ink: #ffffff;
+        --night-border: #2f4a75;
+        --off-bg: #e3e0da;
+        --off-ink: #6d675f;
+        --closed-bg: #efedea;
+        --ok: #1d7a3d;
+        --err: #bc3222;
+        --sun: #bc3222;
+        --sat: #2f5aa8;
+        --focus: #1a6fd4;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          color-scheme: dark;
+          --bg: #171512;
+          --surface: #24211d;
+          --surface-alt: #322e29;
+          --ink: #f3efe8;
+          --dim: #b3aa9e;
+          --border: #4a453e;
+          --accent: #e05743;
+          --accent-dark: #e05743;
+          --accent-ink: #ffffff;
+          --day-bg: #6d4c0d;
+          --day-ink: #ffd98a;
+          --day-border: #8a6416;
+          --night-bg: #33507f;
+          --night-ink: #ffffff;
+          --night-border: #4a6ea8;
+          --off-bg: #3a3631;
+          --off-ink: #b3aa9e;
+          --closed-bg: #201d1a;
+          --ok: #5fc983;
+          --err: #ff8a76;
+          --sun: #ff8a76;
+          --sat: #8db1ec;
+          --focus: #6db3ff;
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Noto Sans JP", "Hiragino Kaku Gothic ProN", "Hiragino Sans",
+          "Yu Gothic UI", "Yu Gothic", Meiryo, sans-serif;
+        font-size: 16px;
+        line-height: 1.6;
+      }
+      button, input, textarea, select { font: inherit; color: inherit; }
+      button, [role="button"], select, summary,
+      input:not([type="checkbox"], [type="radio"]) { min-height: 2rem; }
+      :focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+
+      .wrap { max-width: 640px; margin: 0 auto; padding: 20px 16px 56px; }
+
+      header.page-head { margin-bottom: 20px; }
+      .shop-tag {
+        display: inline-block;
+        font-size: 16px; font-weight: 900; letter-spacing: .08em;
+        color: var(--accent-ink); background: var(--accent); border: 1.5px solid var(--accent);
+        border-radius: 999px; padding: 6px 18px; margin-bottom: 10px;
+      }
+      h1 { font-size: 30px; font-weight: 900; line-height: 1.25; margin: 0 0 8px; }
+      .lead { margin: 0; color: var(--dim); font-size: 15px; }
+
+      .steps {
+        display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px;
+        margin: 18px 0 24px; padding: 0; list-style: none;
+      }
+      .steps li {
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: 10px; padding: 10px 10px 8px; font-size: 13px; line-height: 1.45;
+      }
+      .steps b {
+        display: block; font-size: 12px; color: var(--accent);
+        letter-spacing: .06em; margin-bottom: 2px;
+      }
+
+      section.card {
+        background: var(--surface); border: 1px solid var(--border);
+        border-radius: 14px; padding: 18px 16px; margin-bottom: 16px;
+      }
+      h2 {
+        font-size: 18px; font-weight: 900; margin: 0 0 4px;
+        display: flex; align-items: baseline; gap: 8px;
+      }
+      h2 .num {
+        flex: none; width: 26px; height: 26px; border-radius: 50%;
+        background: var(--accent); color: var(--accent-ink);
+        display: inline-flex; align-items: center; justify-content: center;
+        font-size: 14px; transform: translateY(4px);
+      }
+      .hint { margin: 2px 0 12px; font-size: 13.5px; color: var(--dim); }
+
+      .store-fixed {
+        border: 1.5px solid var(--accent); background: var(--surface-alt);
+        border-radius: 10px; padding: 12px 14px; margin-bottom: 16px;
+        font-size: 17px; font-weight: 900; text-align: center;
+      }
+      .store-fixed small { display: block; font-size: 13px; font-weight: 500; color: var(--dim); margin-top: 2px; }
+      label.field-label { display: block; font-weight: 700; font-size: 15px; margin-bottom: 6px; }
+      input[type="text"], textarea {
+        width: 100%; border: 1.5px solid var(--border); border-radius: 10px;
+        background: var(--surface); padding: 10px 12px; font-size: 16px;
+      }
+      input[type="text"].invalid, textarea.invalid { border-color: var(--err); }
+      .error-msg { display: none; color: var(--err); font-weight: 700; font-size: 14px; margin: 8px 0 0; }
+      .error-msg.show { display: block; }
+
+      .month-nav { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 6px; }
+      .month-nav button {
+        min-width: 48px; min-height: 44px; border-radius: 10px; cursor: pointer;
+        border: 1.5px solid var(--border); background: var(--surface);
+        font-size: 15px; font-weight: 700; padding: 6px 10px;
+      }
+      .month-label { font-size: 20px; font-weight: 900; }
+
+      .legend { display: flex; flex-wrap: wrap; gap: 6px 12px; font-size: 13px; color: var(--dim); margin: 8px 0 4px; }
+      .legend .sw {
+        display: inline-block; width: 14px; height: 14px; border-radius: 4px;
+        vertical-align: -2px; margin-right: 4px; border: 1px solid var(--border);
+      }
+      .sw-day { background: var(--day-bg); border-color: var(--day-border) !important; }
+      .sw-night { background: var(--night-bg); border-color: var(--night-border) !important; }
+      .sw-both { background: var(--accent); border-color: var(--accent) !important; }
+      .sw-off { background: var(--off-bg); }
+
+      .bulk-row { display: flex; flex-wrap: wrap; gap: 8px; margin: 10px 0 14px; }
+      .bulk-row button {
+        min-height: 44px; border-radius: 10px; cursor: pointer;
+        border: 1.5px solid var(--border); background: var(--surface);
+        font-size: 14px; font-weight: 700; padding: 8px 14px;
+      }
+
+      .cal-head, .cal-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+      .cal-head div { text-align: center; font-size: 12.5px; font-weight: 700; color: var(--dim); padding-bottom: 2px; }
+      .cal-head .dow-sun { color: var(--sun); }
+      .cal-head .dow-sat { color: var(--sat); }
+      .cal-head .dow-mon { color: var(--accent); }
+      .day-cell {
+        min-height: 56px; border-radius: 10px; cursor: pointer;
+        border: 1.5px solid var(--border); background: var(--surface);
+        display: flex; flex-direction: column; align-items: center; justify-content: center;
+        padding: 4px 1px; line-height: 1.2;
+      }
+      .day-cell .d-num { font-size: 15px; font-weight: 700; }
+      .day-cell .d-state { font-size: 12px; font-weight: 700; margin-top: 2px; }
+      .day-cell.is-sun .d-num { color: var(--sun); }
+      .day-cell.is-sat .d-num { color: var(--sat); }
+      .day-cell[data-wish="day"] { background: var(--day-bg); border-color: var(--day-border); color: var(--day-ink); }
+      .day-cell[data-wish="day"] .d-num { color: var(--day-ink); }
+      .day-cell[data-wish="night"] { background: var(--night-bg); border-color: var(--night-border); color: var(--night-ink); }
+      .day-cell[data-wish="night"] .d-num { color: var(--night-ink); }
+      .day-cell[data-wish="both"] { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); }
+      .day-cell[data-wish="both"] .d-num { color: var(--accent-ink); }
+      .day-cell[data-wish="off"] { background: var(--off-bg); border-color: var(--border); color: var(--off-ink); }
+      .day-cell[data-wish="off"] .d-num { color: var(--off-ink); }
+      .day-cell.closed {
+        background: var(--closed-bg); border-color: transparent; color: var(--dim);
+        cursor: default;
+      }
+      .day-cell.closed .d-num { color: var(--dim); font-weight: 500; }
+      .cal-blank { min-height: 56px; }
+
+      .counts {
+        display: flex; flex-wrap: wrap; gap: 6px 14px;
+        margin-top: 14px; font-size: 14px; font-weight: 700;
+      }
+      .counts span { white-space: nowrap; }
+      .counts .c-blank { color: var(--dim); font-weight: 500; }
+
+      textarea.output {
+        min-height: 190px; font-size: 15px; line-height: 1.7;
+        white-space: pre-wrap; background: var(--bg);
+      }
+      .action-row { display: grid; gap: 10px; margin-top: 14px; }
+      .btn-copy {
+        min-height: 56px; border: none; border-radius: 12px; cursor: pointer;
+        background: var(--accent); color: var(--accent-ink);
+        font-size: 17px; font-weight: 900; padding: 12px;
+      }
+      .btn-copy:active { background: var(--accent-dark); }
+      .btn-line {
+        min-height: 52px; border-radius: 12px; cursor: pointer;
+        border: 1.5px solid #06c755; background: var(--surface); color: #04963f;
+        font-size: 16px; font-weight: 900; padding: 10px;
+        display: flex; align-items: center; justify-content: center; text-decoration: none;
+      }
+      @media (prefers-color-scheme: dark) { .btn-line { color: #3ddc74; } }
+      .copy-status { min-height: 24px; margin: 10px 0 0; font-size: 14.5px; font-weight: 700; color: var(--ok); }
+      .copy-status.fail { color: var(--err); }
+      .send-note { font-size: 13.5px; color: var(--dim); margin: 6px 0 0; }
+
+      footer { text-align: center; color: var(--dim); font-size: 13px; margin-top: 8px; }
+
+      @media (prefers-reduced-motion: no-preference) {
+        .day-cell { transition: background-color .12s ease, border-color .12s ease; }
+      }
+      @media (max-width: 380px) {
+        h1 { font-size: 26px; }
+        .day-cell { min-height: 52px; }
+        .steps li { font-size: 12px; padding: 8px 8px 6px; }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+      <header class="page-head">
+        <span class="shop-tag">武生店専用</span>
+        <h1>シフト希望入力</h1>
+        <p class="lead">
+          このページは<strong>ラーメン福の神 武生店のスタッフ専用</strong>です。あわら店・松岡店・学園店の方は使わないでください。
+          出勤できる日と希望休を選ぶと、武生店のLINEに送る文が自動でできます。
+          できた文をコピーして、武生店のグループLINEに貼って送ってください。
+        </p>
+      </header>
+
+      <ol class="steps">
+        <li><b>STEP 1</b>名前を入れる</li>
+        <li><b>STEP 2</b>日付をタップして希望を選ぶ</li>
+        <li><b>STEP 3</b>文をコピーしてLINEで送る</li>
+      </ol>
+
+      <!-- STEP 1 -->
+      <section class="card" aria-labelledby="h-step1">
+        <h2 id="h-step1"><span class="num">1</span>名前</h2>
+        <p class="hint">このページは武生店専用です。お店を選ぶ必要はありません。武生店のスタッフだけが使ってください。</p>
+        <div class="store-fixed" aria-label="対象店舗">
+          武生店
+          <small>店舗は固定されています（変更できません）</small>
+        </div>
+        <label class="field-label" for="staff-name">あなたの名前</label>
+        <input type="text" id="staff-name" placeholder="例：山田 花子" autocomplete="name" />
+        <p class="error-msg" id="step1-error" role="alert"></p>
+      </section>
+
+      <!-- STEP 2 -->
+      <section class="card" aria-labelledby="h-step2">
+        <h2 id="h-step2"><span class="num">2</span>希望を選ぶ</h2>
+        <p class="hint">
+          日付をタップするたびに切り替わります：<strong>昼 → 夜 → 両方 → 休 →（空欄）</strong>。
+          月曜は定休日です。
+        </p>
+
+        <div class="month-nav">
+          <button type="button" id="prev-month" aria-label="前の月へ">‹ 前月</button>
+          <span class="month-label" id="month-label">―</span>
+          <button type="button" id="next-month" aria-label="次の月へ">次月 ›</button>
+        </div>
+
+        <div class="legend" aria-hidden="true">
+          <span><span class="sw sw-day"></span>昼のみ可</span>
+          <span><span class="sw sw-night"></span>夜のみ可</span>
+          <span><span class="sw sw-both"></span>昼夜両方可</span>
+          <span><span class="sw sw-off"></span>希望休</span>
+        </div>
+
+        <div class="bulk-row">
+          <button type="button" id="bulk-both">全日「両方可」にする</button>
+          <button type="button" id="bulk-clear">この月の入力をクリア</button>
+        </div>
+
+        <div class="cal-head" aria-hidden="true">
+          <div class="dow-sun">日</div><div class="dow-mon">月</div><div>火</div>
+          <div>水</div><div>木</div><div>金</div><div class="dow-sat">土</div>
+        </div>
+        <div class="cal-grid" id="cal-grid"></div>
+
+        <div class="counts" id="counts" aria-live="polite"></div>
+
+      </section>
+
+      <!-- メモ -->
+      <section class="card" aria-labelledby="h-memo">
+        <h2 id="h-memo"><span class="num">3</span>メモ（任意）</h2>
+        <p class="hint">細かい時間の希望などがあれば書いてください。そのまま送信文に入ります。</p>
+        <label class="field-label" for="memo" style="position:absolute;left:-9999px">メモ</label>
+        <textarea id="memo" rows="3" placeholder="例：12日は17時からなら出勤できます／土曜は昼のみ希望です"></textarea>
+      </section>
+
+      <!-- 送信文 -->
+      <section class="card" aria-labelledby="h-send">
+        <h2 id="h-send"><span class="num">4</span>LINEに送る文</h2>
+        <p class="hint">入力に合わせて自動で更新されます。内容を確認してコピーしてください。</p>
+        <label class="field-label" for="output" style="position:absolute;left:-9999px">LINE送信用の文</label>
+        <textarea id="output" class="output" readonly></textarea>
+        <p class="error-msg" id="send-error" role="alert"></p>
+        <div class="action-row">
+          <button type="button" class="btn-copy" id="btn-copy">文をコピーする</button>
+          <a class="btn-line" id="btn-line" href="#" target="_blank" rel="noopener">LINEアプリで開く</a>
+        </div>
+        <p class="copy-status" id="copy-status" role="status"></p>
+        <p class="send-note">
+          コピーしたら、武生店のグループLINEを開いて貼り付けて送信してください。
+          このページから自動で送信されることはありません。
+        </p>
+      </section>
+
+      <footer>ラーメン福の神 シフト希望入力（武生店専用）</footer>
+    </div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        var DOW = ["日", "月", "火", "水", "木", "金", "土"];
+        var WISH_CYCLE = [null, "day", "night", "both", "off"];
+        var WISH_SHORT = { day: "昼", night: "夜", both: "両方", off: "休" };
+        var WISH_LABEL = { day: "昼のみ可", night: "夜のみ可", both: "昼夜両方可", off: "希望休" };
+
+        // ---- state (in-memory only) ----
+        var STORE = "武生店"; // this page is locked to Takefu store
+        var wishes = {}; // day number -> wish
+        var view = defaultMonth(); // {y, m} m is 1-based
+
+        function jstToday() {
+          var parts = new Intl.DateTimeFormat("en-CA", {
+            timeZone: "Asia/Tokyo", year: "numeric", month: "2-digit", day: "2-digit"
+          }).formatToParts(new Date());
+          var o = {};
+          parts.forEach(function (p) { o[p.type] = p.value; });
+          return { y: Number(o.year), m: Number(o.month), d: Number(o.day) };
+        }
+        function defaultMonth() {
+          var t = jstToday();
+          var dt = new Date(t.y, t.m, 1); // next month (m is 1-based -> index m = next)
+          return { y: dt.getFullYear(), m: dt.getMonth() + 1 };
+        }
+        function shiftView(delta) {
+          var dt = new Date(view.y, view.m - 1 + delta, 1);
+          view = { y: dt.getFullYear(), m: dt.getMonth() + 1 };
+          wishes = {};
+          render();
+        }
+        function daysInMonth(y, m) { return new Date(y, m, 0).getDate(); }
+        function monthText() { return view.y + "年" + view.m + "月"; }
+
+        // ---- elements ----
+        var nameInput = document.getElementById("staff-name");
+        var memoInput = document.getElementById("memo");
+        var grid = document.getElementById("cal-grid");
+        var monthLabel = document.getElementById("month-label");
+        var countsEl = document.getElementById("counts");
+        var outputEl = document.getElementById("output");
+        var step1Error = document.getElementById("step1-error");
+        var sendError = document.getElementById("send-error");
+        var copyStatus = document.getElementById("copy-status");
+        var lineBtn = document.getElementById("btn-line");
+
+        nameInput.addEventListener("input", function () { hideErrors(); renderOutput(); });
+        memoInput.addEventListener("input", renderOutput);
+
+        document.getElementById("prev-month").addEventListener("click", function () { shiftView(-1); });
+        document.getElementById("next-month").addEventListener("click", function () { shiftView(1); });
+        document.getElementById("bulk-both").addEventListener("click", function () {
+          forEachOpenDay(function (d) { wishes[d] = "both"; });
+          render();
+        });
+        document.getElementById("bulk-clear").addEventListener("click", function () {
+          wishes = {};
+          render();
+        });
+
+        function forEachOpenDay(fn) {
+          var n = daysInMonth(view.y, view.m);
+          for (var d = 1; d <= n; d++) {
+            if (new Date(view.y, view.m - 1, d).getDay() !== 1) fn(d);
+          }
+        }
+
+        // ---- calendar ----
+        function renderCalendar() {
+          monthLabel.textContent = monthText();
+          grid.innerHTML = "";
+          var firstDow = new Date(view.y, view.m - 1, 1).getDay();
+          for (var i = 0; i < firstDow; i++) {
+            var blank = document.createElement("div");
+            blank.className = "cal-blank";
+            grid.appendChild(blank);
+          }
+          var n = daysInMonth(view.y, view.m);
+          for (var d = 1; d <= n; d++) {
+            (function (day) {
+              var dow = new Date(view.y, view.m - 1, day).getDay();
+              var closed = dow === 1;
+              var btn = document.createElement("button");
+              btn.type = "button";
+              btn.className = "day-cell" +
+                (dow === 0 ? " is-sun" : dow === 6 ? " is-sat" : "") +
+                (closed ? " closed" : "");
+              var w = wishes[day] || null;
+              if (!closed && w) btn.setAttribute("data-wish", w);
+              btn.disabled = closed;
+              btn.setAttribute("aria-label",
+                view.m + "月" + day + "日（" + DOW[dow] + "）" +
+                (closed ? "定休日" : w ? WISH_LABEL[w] : "未入力"));
+              var num = document.createElement("span");
+              num.className = "d-num";
+              num.textContent = day;
+              var st = document.createElement("span");
+              st.className = "d-state";
+              st.textContent = closed ? "定休" : w ? WISH_SHORT[w] : "・";
+              btn.appendChild(num);
+              btn.appendChild(st);
+              if (!closed) {
+                btn.addEventListener("click", function () {
+                  var cur = wishes[day] || null;
+                  var idx = WISH_CYCLE.indexOf(cur);
+                  var next = WISH_CYCLE[(idx + 1) % WISH_CYCLE.length];
+                  if (next === null) { delete wishes[day]; } else { wishes[day] = next; }
+                  render();
+                });
+              }
+              grid.appendChild(btn);
+            })(d);
+          }
+        }
+
+        // ---- counts & output text ----
+        function collect() {
+          var lists = { day: [], night: [], both: [], off: [] };
+          var blanks = [];
+          forEachOpenDay(function (d) {
+            var w = wishes[d];
+            if (w) { lists[w].push(d); } else { blanks.push(d); }
+          });
+          return { lists: lists, blanks: blanks };
+        }
+        function fmtDays(arr) {
+          return arr.map(function (d) { return d + "日"; }).join("、");
+        }
+        function buildText() {
+          var c = collect();
+          var lines = [];
+          lines.push(STORE + " " + monthText());
+          lines.push("名前：" + (nameInput.value.trim() || "（未入力）"));
+          lines.push("希望休：" + fmtDays(c.lists.off));
+          lines.push("昼のみ可：" + fmtDays(c.lists.day));
+          lines.push("夜のみ可：" + fmtDays(c.lists.night));
+          lines.push("両方可：" + fmtDays(c.lists.both));
+          lines.push("メモ：" + memoInput.value.trim());
+          return lines.join("\n");
+        }
+        function renderCounts() {
+          var c = collect();
+          var total = 0;
+          forEachOpenDay(function () { total++; });
+          var entered = total - c.blanks.length;
+          countsEl.innerHTML = "";
+          function add(text, cls) {
+            var s = document.createElement("span");
+            if (cls) s.className = cls;
+            s.textContent = text;
+            countsEl.appendChild(s);
+          }
+          add("両方可 " + c.lists.both.length + "日");
+          add("昼のみ " + c.lists.day.length + "日");
+          add("夜のみ " + c.lists.night.length + "日");
+          add("希望休 " + c.lists.off.length + "日");
+          add("未入力 " + c.blanks.length + "日（入力済み " + entered + " / " + total + "日）", "c-blank");
+        }
+        function renderOutput() {
+          var text = buildText();
+          outputEl.value = text;
+          lineBtn.setAttribute("href",
+            "https://line.me/R/msg/text/?" + encodeURIComponent(text));
+        }
+        function render() { renderCalendar(); renderCounts(); renderOutput(); }
+
+        // ---- validation & copy ----
+        function hideErrors() {
+          step1Error.classList.remove("show");
+          sendError.classList.remove("show");
+          nameInput.classList.remove("invalid");
+        }
+        function validate() {
+          var problems = [];
+          if (!nameInput.value.trim()) problems.push("名前が入力されていません（STEP 1）");
+          if (problems.length) {
+            var msg = problems.join("／") + "。入力してからもう一度押してください。";
+            step1Error.textContent = msg;
+            step1Error.classList.add("show");
+            sendError.textContent = msg;
+            sendError.classList.add("show");
+            if (!nameInput.value.trim()) nameInput.classList.add("invalid");
+            document.getElementById("h-step1").scrollIntoView({ behavior: "smooth", block: "center" });
+            return false;
+          }
+          return true;
+        }
+        function fallbackCopy() {
+          outputEl.removeAttribute("readonly");
+          outputEl.select();
+          outputEl.setSelectionRange(0, outputEl.value.length);
+          var ok = false;
+          try { ok = document.execCommand("copy"); } catch (e) { ok = false; }
+          outputEl.setAttribute("readonly", "");
+          return ok;
+        }
+        document.getElementById("btn-copy").addEventListener("click", function () {
+          if (!validate()) return;
+          var text = buildText();
+          function done(ok) {
+            copyStatus.textContent = ok
+              ? "コピーしました。武生店のグループLINEに貼って送ってください。"
+              : "自動コピーできませんでした。上の文を長押ししてコピーしてください。";
+            copyStatus.classList.toggle("fail", !ok);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(function () { done(true); },
+              function () { done(fallbackCopy()); });
+          } else {
+            done(fallbackCopy());
+          }
+        });
+        lineBtn.addEventListener("click", function (e) {
+          if (!validate()) { e.preventDefault(); }
+        });
+
+        render();
+      })();
+    </script>
+  </body>
+</html>
