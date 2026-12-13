@@ -455,6 +455,12 @@
         got.canDo = got.canDo || {}; got.months = got.months || {};
         got.needs = got.needs || {wdL:2, wdD:2, weL:3, weD:3};
         state.stores[STORE_NAME] = got;
+        // サンプルスタッフのまま保存されていたら実名に差し替え
+        if (got.staff && got.staff.length===3 && got.staff[0]==='スタッフA' && got.staff[1]==='スタッフB' && got.staff[2]==='スタッフC'){
+          got.staff = ['山本清美','瀧川陽一','川中彩加','高原大樹','地内玲海','福田彩花','村田雷葵'];
+          got.canDo = got.canDo || {};
+          got.staff.forEach(function(n){ if (!got.canDo[n]){ got.canDo[n] = {}; DEFAULT_PATS.forEach(function(c){ got.canDo[n][c] = 1; }); } });
+        }
         if (data.year && data.month){ state.year = data.year; state.month = data.month; }
         if (data.patterns) data.patterns.forEach(function(sp){
           var p = patByCode(sp.code); if (p && typeof sp.hours === 'number'){ p.start = sp.start; p.end = sp.end; p.hours = sp.hours; }
@@ -470,7 +476,7 @@
     var state = { store: STORE_NAME, year: _now.getFullYear(), month: _now.getMonth()+1, stores: {} };
     STORES.forEach(function(s){ state.stores[s] = emptyStore(); });
     // starter example staff so the matrix shape is visible; the manager replaces them with real names in 設定
-    state.stores[STORE_NAME].staff = ['スタッフA','スタッフB','スタッフC'];
+    state.stores[STORE_NAME].staff = ['山本清美','瀧川陽一','川中彩加','高原大樹','地内玲海','福田彩花','村田雷葵'];
     STORES.forEach(function(s){
       state.stores[s].staff.forEach(function(n){
         state.stores[s].canDo[n] = {};
