@@ -377,8 +377,11 @@
     var STORE_NAME = 'あわら店'; // this page is locked to Awara only
     var STORES = [STORE_NAME];
     var DEFAULT_PATS = ['A','C','D','BI','E','F','K','FF'];
-    // 2026-2027 Japanese holidays that can fall in a shift month (Mon handled as closed anyway)
-    var HOLIDAYS = {'2026-11-23':1,'2026-12-25':0,'2027-1-1':1,'2027-1-11':1,'2027-2-11':1,'2027-3-20':1};
+    // Japanese national holidays 2026-11 .. 2028-12 incl. substitute holidays (振替休日).
+    // Fixed-date and Monday holidays per statute; equinox days by the standard
+    // approximation formula (2027-03-21 / 2027-09-23 / 2028-03-20 / 2028-09-22).
+    // Note: 2027 spring equinox is Mar 21 (Sun), so Mar 22 is a substitute holiday.
+    var HOLIDAYS = {'2026-11-3':1,'2026-11-23':1,'2027-1-1':1,'2027-1-11':1,'2027-2-11':1,'2027-2-23':1,'2027-3-21':1,'2027-3-22':1,'2027-4-29':1,'2027-5-3':1,'2027-5-4':1,'2027-5-5':1,'2027-7-19':1,'2027-8-11':1,'2027-9-20':1,'2027-9-23':1,'2027-10-11':1,'2027-11-3':1,'2027-11-23':1,'2028-1-1':1,'2028-1-10':1,'2028-2-11':1,'2028-2-23':1,'2028-3-20':1,'2028-4-29':1,'2028-5-3':1,'2028-5-4':1,'2028-5-5':1,'2028-7-17':1,'2028-8-11':1,'2028-9-18':1,'2028-9-22':1,'2028-10-9':1,'2028-11-3':1,'2028-11-23':1};
 
     function patByCode(code){ for (var i=0;i<PATTERNS.length;i++) if (PATTERNS[i].code===code) return PATTERNS[i]; return null; }
     function fmtTime(m){ if(m==null) return ''; var h=Math.floor(m/60), mm=m%60; return h+':'+('0'+mm).slice(-2); }
@@ -401,6 +404,7 @@
     /* ---------- state (auto-saved to this browser) ---------- */
     var LS_KEY = 'awaraShiftManagerAutoSaveV1';
     var lastAutoSavedAt = '';
+    var autoSaveFailed = false;
     function fmtAutoTime(iso){
       if (!iso) return '';
       var dt = new Date(iso);
@@ -410,6 +414,8 @@
     function updateAutoSaveStatus(){
       var el = document.getElementById('autoSaveStatus');
       if (!el) return;
+      if (autoSaveFailed){ el.textContent = '⚠ 自動保存できませんでした。このブラウザでは保存が使えないか、容量不足の可能性があります。入力が消える前に、下の「保存データをコピーする」で控えを取ってください。'; el.style.color = 'var(--warn)'; return; }
+      el.style.color = '';
       if (lastAutoSavedAt) el.textContent = '自動保存済み：'+fmtAutoTime(lastAutoSavedAt)+' にこのブラウザへ保存しました。閉じて開き直しても続きから再開できます。';
       else el.textContent = '自動保存：まだ保存されていません。入力すると自動で保存されます。';
     }
@@ -420,8 +426,9 @@
           autoSavedAt: new Date().toISOString() };
         localStorage.setItem(LS_KEY, JSON.stringify(data));
         lastAutoSavedAt = data.autoSavedAt;
+        autoSaveFailed = false;
         updateAutoSaveStatus();
-      } catch(e){ /* storage unavailable (private mode etc.): export/import still works */ }
+      } catch(e){ autoSaveFailed = true; updateAutoSaveStatus(); }
     }
     function restoreAuto(){
       try {
@@ -430,7 +437,7 @@
         var data = JSON.parse(raw);
         if (!data || !data.stores || !data.stores[STORE_NAME]) return false;
         var got = data.stores[STORE_NAME];
-        if (!got.staff || !got.staff.length) return false;
+        if (!Array.isArray(got.staff)) return false; // an empty staff list is a valid saved state; never fall back to sample staff over real data
         got.canDo = got.canDo || {}; got.months = got.months || {};
         got.needs = got.needs || {wdL:2, wdD:2, weL:3, weD:3};
         state.stores[STORE_NAME] = got;
@@ -445,7 +452,8 @@
     function emptyStore(){
       return { staff:[], canDo:{}, needs:{wdL:2, wdD:2, weL:3, weD:3}, months:{} };
     }
-    var state = { store: STORE_NAME, year: 2026, month: 12, stores: {} };
+    var _now = new Date();
+    var state = { store: STORE_NAME, year: _now.getFullYear(), month: _now.getMonth()+1, stores: {} };
     STORES.forEach(function(s){ state.stores[s] = emptyStore(); });
     // starter example staff so the matrix shape is visible; the manager replaces them with real names in 設定
     state.stores[STORE_NAME].staff = ['スタッフA','スタッフB','スタッフC'];
@@ -533,6 +541,10 @@
       else ok.style.display = 'none';
       $('confirmBtn').disabled = locked;
       $('unconfirmBtn').disabled = !locked;
+      // settings (needs / staff / patterns) are locked too, matching the fixed-table display
+      ['needWdL','needWdD','needWeL','needWeD','newStaffName','addStaff'].forEach(function(id){ var e = $(id); if (e) e.disabled = locked; });
+      renderStaffSettings();
+      renderPatTable();
       updateAutoSaveStatus();
     }
     function renderMonth(){ $('monthLabel').textContent = state.year+'年'+state.month+'月'; }
@@ -606,22 +618,23 @@
       var map = {needWdL:'wdL', needWdD:'wdD', needWeL:'weL', needWeD:'weD'};
       for (var id in map){ (function(id, key){
         $(id).addEventListener('change', function(){
+          if (isConfirmed()){ renderNeeds(); return; }
           var v = parseInt(this.value, 10); if (isNaN(v) || v<0) v = 0;
           S().needs[key] = v; this.value = v; markDirty(); renderMatrix(); renderLockState();
         });
       })(id, map[id]); }
     }
     function renderStaffSettings(){
-      var st = S(), html = '';
+      var st = S(), html = '', dis = isConfirmed() ? ' disabled' : '';
       st.staff.forEach(function(name, idx){
         html += '<div class="staffrow"><div class="head">' +
-          '<input type="text" value="'+esc(name)+'" data-rename="'+idx+'" aria-label="スタッフ名">' +
+          '<input type="text" value="'+esc(name)+'" data-rename="'+idx+'" aria-label="スタッフ名"'+dis+'>' +
           '<span class="sub">月合計 <b class="kbd">'+fmtHours(staffHours(name))+'</b></span>' +
-          '<button type="button" class="btn del" data-del="'+idx+'">削除</button></div>' +
+          '<button type="button" class="btn del" data-del="'+idx+'"'+dis+'>削除</button></div>' +
           '<div class="chipset" data-chips="'+idx+'">';
         PATTERNS.forEach(function(p){
           var on = st.canDo[name] && st.canDo[name][p.code];
-          html += '<button type="button" class="chip" data-code="'+p.code+'" aria-pressed="'+!!on+'">'+esc(p.code)+'</button>';
+          html += '<button type="button" class="chip" data-code="'+p.code+'" aria-pressed="'+!!on+'"'+dis+'>'+esc(p.code)+'</button>';
         });
         html += '</div></div>';
       });
@@ -630,6 +643,7 @@
       var i, renames = $('staffSettings').querySelectorAll('[data-rename]');
       for (i=0;i<renames.length;i++) renames[i].addEventListener('change', function(){
         var idx = parseInt(this.getAttribute('data-rename'),10), old = S().staff[idx], nw = this.value.trim();
+        if (isConfirmed()){ this.value = old; return; }
         if (!nw || nw===old){ this.value = old; return; }
         var ex = findStaff(nw); if (ex && ex !== old){ this.value = old; return; }
         S().staff[idx] = nw;
@@ -647,6 +661,8 @@
       var dels = $('staffSettings').querySelectorAll('[data-del]');
       for (i=0;i<dels.length;i++) dels[i].addEventListener('click', function(){
         var idx = parseInt(this.getAttribute('data-del'),10), nm = S().staff[idx];
+        if (isConfirmed()) return;
+        if (!confirm('スタッフ「'+nm+'」を削除しますか？\nこの人の全月の配置・希望・メモがすべて消えます。元に戻せません。')) return;
         markDirty();
         S().staff.splice(idx,1);
         delete S().canDo[nm];
@@ -659,6 +675,7 @@
         var idx = parseInt(box.getAttribute('data-chips'),10), name = S().staff[idx];
         var chips = box.querySelectorAll('.chip');
         for (var j=0;j<chips.length;j++) chips[j].addEventListener('click', function(){
+          if (isConfirmed()) return;
           var code = this.getAttribute('data-code');
           if (!S().canDo[name]) S().canDo[name] = {};
           if (S().canDo[name][code]) delete S().canDo[name][code]; else S().canDo[name][code] = 1;
@@ -668,19 +685,21 @@
       })(chipsets[i]);
     }
     function renderPatTable(){
+      var dis = isConfirmed() ? ' disabled' : '';
       var html = '<tr><th>コード</th><th>内容</th><th>開始</th><th>終了</th><th>実働(時間)</th></tr>';
       PATTERNS.forEach(function(p, i){
         var timeCells = p.split
           ? '<td colspan="2">'+esc(p.timeText)+'（2部制）</td>'
-          : '<td>'+(p.start!=null ? '<input type="time" data-pi="'+i+'" data-f="start" value="'+fmtTime(p.start)+'">' : '―')+'</td>' +
-            '<td>'+(p.end!=null ? '<input type="time" data-pi="'+i+'" data-f="end" value="'+fmtTime(p.end)+'">' : '―')+'</td>';
+          : '<td>'+(p.start!=null ? '<input type="time" data-pi="'+i+'" data-f="start" value="'+fmtTime(p.start)+'"'+dis+'>' : '―')+'</td>' +
+            '<td>'+(p.end!=null ? '<input type="time" data-pi="'+i+'" data-f="end" value="'+fmtTime(p.end)+'"'+dis+'>' : '―')+'</td>';
         html += '<tr><td><span class="pat" style="background:'+p.bg+';color:'+p.fg+'">'+esc(p.code)+'</span></td>' +
           '<td>'+esc(p.name || '')+'</td>' + timeCells +
-          '<td><input type="number" data-pi="'+i+'" data-f="hours" min="0" max="24" step="0.25" value="'+p.hours+'"></td></tr>';
+          '<td><input type="number" data-pi="'+i+'" data-f="hours" min="0" max="24" step="0.25" value="'+p.hours+'"'+dis+'></td></tr>';
       });
       $('patTable').innerHTML = html;
       var inputs = $('patTable').querySelectorAll('input');
       for (var i=0;i<inputs.length;i++) inputs[i].addEventListener('change', function(){
+        if (isConfirmed()){ renderPatTable(); return; }
         var p = PATTERNS[parseInt(this.getAttribute('data-pi'),10)], f = this.getAttribute('data-f');
         if (f==='hours'){ var v = parseFloat(this.value); p.hours = (isNaN(v)||v<0) ? 0 : v; }
         else { var parts = this.value.split(':'); if (parts.length===2) p[f] = parseInt(parts[0],10)*60 + parseInt(parts[1],10); }
@@ -741,6 +760,17 @@
       }
       return days;
     }
+    // A bare line counts as a staff name only if it matches an existing staff
+    // member or looks strictly like a name (2-8 chars, kanji/kana only, no
+    // sentence endings). Greetings such as よろしくお願いします must never
+    // become ghost staff. Unusual new names still work via the 名前： line.
+    function isBareNameLine(line){
+      if (findStaff(line)) return true;
+      if (line.length < 2 || line.length > 8) return false;
+      if (/[0-9０-９、。,．！!？?・:：/／()（）「」【】]/.test(line)) return false;
+      if (/希望|シフト|可|休|昼|夜|両方|メモ|店舗|名前|です|ます|ください|お願い|ありがとう|よろしく|お疲れ|すみません|ございます|でした|します|ました|ません/.test(line)) return false;
+      return /^[ぁ-んァ-ヶー一-龥々\s　]+$/.test(line);
+    }
     function importWishes(){
       var text = $('wishText').value, st = S();
       if (!text.trim()){ showMsg($('importMsg'), '希望文が貼られていません。', false); return; }
@@ -759,7 +789,7 @@
       var blocks = [], cur = null, mismatch = null;
       function newBlock(){ cur = { name:null, entries:{}, memo:'', expandBoth:false, store:null, year:null, month:null }; blocks.push(cur); }
       function checkHeader(line){
-        var sm = line.match(/(あわら店|松岡店|学園店)/);
+        var sm = line.match(/(あわら店|松岡店|学園店|武生店|越前店)/);
         var ym = line.match(/(\d{4})\s*年\s*(\d{1,2})\s*月/);
         if (!sm && !ym) return false;
         // a header line after a named block starts that person's own block,
@@ -786,7 +816,7 @@
         }
         if (checkHeader(line) && !/[:：]/.test(line)){ catKey = null; return; }
         var mStoreOnly = line.match(/^店舗\s*[:：]\s*(.+)$/);
-        if (mStoreOnly){ if (!cur) newBlock(); var sm2 = mStoreOnly[1].match(/(あわら店|松岡店|学園店)/); if (sm2) cur.store = sm2[1]; catKey = null; return; }
+        if (mStoreOnly){ if (!cur) newBlock(); var sm2 = mStoreOnly[1].match(/(あわら店|松岡店|学園店|武生店|越前店)/); if (sm2) cur.store = sm2[1]; catKey = null; return; }
         var mMemo = line.match(/^メモ\s*[:：]\s*(.*)$/);
         if (mMemo){ if (!cur) newBlock(); cur.memo = mMemo[1].trim(); catKey = null; return; }
         var mCat = line.match(/^(希望休|昼のみ可|昼のみ|昼|夜のみ可|夜のみ|夜|両方可|両方)\s*[:：]\s*(.*)$/);
@@ -824,7 +854,7 @@
           return;
         }
         // a bare name line starts a new block
-        if (line.length <= 12 && !/希望|シフト|可/.test(line)){
+        if (isBareNameLine(line)){
           if (!cur || cur.name) newBlock();
           cur.name = line; catKey = null;
         }
@@ -847,10 +877,14 @@
         unknown.push(nm);
         return nm;
       }
+      // Re-submission replaces that person's wishes for the month (no merge):
+      // accumulate each person's entries across blocks in this paste first,
+      // then swap the whole wish set, so withdrawn wishes disappear.
+      var pending = {};
       blocks.forEach(function(b){
         if (!b.name) return;
         var nm = ensureName(b.name); if (!nm) return;
-        if (!M().wish[nm]) M().wish[nm] = {};
+        if (!pending[nm]) pending[nm] = { entries:{}, memo:'' };
         var keys = Object.keys(b.entries);
         if (b.expandBoth){
           for (var d=1; d<=daysInMonth(); d++){
@@ -859,13 +893,20 @@
             b.entries[d] = 'both'; keys.push(String(d));
           }
         }
-        keys.forEach(function(k){ M().wish[nm][k] = b.entries[k]; added++; });
+        keys.forEach(function(k){ pending[nm].entries[k] = b.entries[k]; });
+        if (b.memo) pending[nm].memo = b.memo;
+      });
+      Object.keys(pending).forEach(function(nm){
+        var keys = Object.keys(pending[nm].entries);
+        M().wish[nm] = {};
+        keys.forEach(function(k){ M().wish[nm][k] = pending[nm].entries[k]; });
+        added += keys.length;
         if (keys.length) names[nm] = 1;
-        if (b.memo) M().memo[nm] = b.memo;
+        if (pending[nm].memo) M().memo[nm] = pending[nm].memo;
       });
       var nNames = Object.keys(names).length;
-      if (added === 0) showMsg($('importMsg'), '読み取れる希望がありませんでした。「希望休：3日」「昼のみ可：1日」「両方可：それ以外全部」のような定型文か、日付（例：12/5）と「昼／夜／両方／休」が入っているか確認してください。', false);
-      else { markDirty(); showMsg($('importMsg'), nNames+'名・'+added+'件の希望を反映しました。' + (unknown.length ? '新規スタッフとして追加：'+unknown.join('、') : ''), true); }
+      if (added === 0 && Object.keys(pending).length === 0) showMsg($('importMsg'), '読み取れる希望がありませんでした。「希望休：3日」「昼のみ可：1日」「両方可：それ以外全部」のような定型文か、日付（例：12/5）と「昼／夜／両方／休」が入っているか確認してください。', false);
+      else { markDirty(); showMsg($('importMsg'), nNames+'名・'+added+'件の希望を反映しました（貼った人の希望は、新しい文の内容に置き換えました）。' + (unknown.length ? '新規スタッフとして追加：'+unknown.join('、') : ''), true); }
       renderAll();
     }
     $('importWish').addEventListener('click', importWishes);
@@ -876,13 +917,13 @@
       var can = S().canDo[name] || {}, list = [];
       PATTERNS.forEach(function(p){ if (can[p.code] && p.start!=null) list.push(p); });
       function first(pred){ for (var i=0;i<list.length;i++) if (pred(list[i])) return list[i]; return null; }
+      // 昼のみ / 夜のみ wishes are hard limits: never fall back to a full-day
+      // pattern that covers the other band. No suitable pattern -> leave unfilled.
       if (want==='lunch'){
-        return first(function(p){ return covers(p,'lunch') && !covers(p,'dinner'); }) ||
-               (needL>0 ? first(function(p){ return covers(p,'lunch'); }) : null);
+        return first(function(p){ return covers(p,'lunch') && !covers(p,'dinner'); });
       }
       if (want==='dinner'){
-        return first(function(p){ return covers(p,'dinner') && !covers(p,'lunch'); }) ||
-               (needD>0 ? first(function(p){ return covers(p,'dinner'); }) : null);
+        return first(function(p){ return covers(p,'dinner') && !covers(p,'lunch'); });
       }
       if (needL>0 && needD>0){ var b = first(function(p){ return covers(p,'lunch') && covers(p,'dinner'); }); if (b) return b; }
       if (needL>0){ var l = first(function(p){ return covers(p,'lunch') && !covers(p,'dinner'); }) || first(function(p){ return covers(p,'lunch'); }); if (l) return l; }
@@ -925,6 +966,7 @@
     $('autoBtn').addEventListener('click', autoAssign);
     $('clearAssign').addEventListener('click', function(){
       if (isConfirmed()){ showMsg($('autoMsg'), '確定済みのため消せません。「4. 確定と保存」で確定を取り消してから実行してください。', false); return; }
+      if (!confirm(state.year+'年'+state.month+'月の配置を全部消しますか？\nこの月に手で入れた配置もすべて消えます（希望は残ります）。元に戻せません。')) return;
       var st = S();
       st.staff.forEach(function(n){ M().cells[n] = {}; });
       markDirty();
@@ -978,6 +1020,7 @@
       try {
         var data = JSON.parse(raw);
         if (!data.stores) throw new Error('bad');
+        if (!confirm('貼ったデータを読み込むと、今の入力すべてがその内容に置き換わります。\n古いデータを貼っていると、新しい入力が消えてしまいます。読み込んでいいですか？')) return;
         STORES.forEach(function(s){
           if (data.stores[s]){
             var got = data.stores[s];
@@ -1125,6 +1168,7 @@
 
     /* ---------- misc controls ---------- */
     $('addStaff').addEventListener('click', function(){
+      if (isConfirmed()) return;
       var nm = $('newStaffName').value.trim();
       if (!nm) return;
       var st = S();
