@@ -100,6 +100,14 @@
       .pat.off{ background:transparent; border:1px solid var(--line2); color:var(--ink2); font-weight:600; }
       .wishmark{ font-size:11px; color:var(--ink2); font-weight:700; }
       .wishmark.off{ color:var(--warn); }
+      .wishmark .wt{ display:block; font-size:9px; font-weight:800; color:var(--accent); line-height:1.15; }
+      .nonemark{ font-size:10.5px; color:var(--ink2); opacity:.55; font-weight:600; }
+      .wishperson{ border:1px solid var(--line); border-radius:8px; padding:10px 12px; margin:8px 0; background:var(--surface2); }
+      .wishperson h3{ margin:0 0 4px; font-size:15px; }
+      .wishline{ font-size:13.5px; margin:3px 0; word-break:break-all; }
+      .wishmemo{ font-size:13.5px; margin:6px 0 0; background:var(--wish-tint); border-radius:6px; padding:6px 9px; }
+      .tag{ display:inline-block; font-size:11.5px; font-weight:800; border-radius:999px; padding:2px 9px; vertical-align:middle; }
+      .tag.warn{ background:var(--warn-bg); color:var(--warn); }
       .sat{ color:var(--sat); } .sun{ color:var(--sun); } .closedtxt{ color:var(--closed); }
       /* legend */
       .legend{ display:flex; flex-wrap:wrap; gap:5px; margin-top:10px; }
@@ -218,7 +226,7 @@
 
       <section class="card" aria-labelledby="h-import">
         <h2 id="h-import">1. 希望を取り込む</h2>
-        <p class="sub">スタッフが「シフト希望入力」ページで作ったLINE文を、まとめて貼ってください。「希望休：3日、6日」「昼のみ可：1日、2日」「両方可：それ以外全部」の定型文のまま読み取ります（「それ以外全部」は月曜定休と指定済みの日を除く全営業日に広げます）。1行目の店舗・月が武生店・表示中の月と違う文は、取り込まずに止めて知らせます。名前がスタッフ一覧にない人は、自動で追加されます（名前の空白の有無は同一人物として扱います）。</p>
+        <p class="sub">スタッフが「シフト希望入力」ページで作ったLINE文を、まとめて貼ってください。「希望休：3日、6日」「昼のみ可：1日、2日」「両方可：それ以外全部」の定型文のまま読み取ります（「それ以外全部」は月曜定休と指定済みの日を除く全営業日に広げます）。1行目の店舗・月が武生店・表示中の月と違う文は、取り込まずに止めて知らせます。名前がスタッフ一覧にない人は、自動で追加されます（名前の空白の有無は同一人物として扱います）。メモ欄の「18:00から出勤希望」「12日は17時から」のような希望時間も読み取り、自動作成で守ります。希望が未入力の日は、自動作成では出勤不可として扱います。</p>
         <textarea id="wishText" rows="6" placeholder="ここにスタッフ全員分の希望文を貼る"></textarea>
         <div class="row" style="margin-top:10px">
           <button type="button" class="btn primary" id="importWish">希望を反映する</button>
@@ -230,10 +238,10 @@
 
       <section class="card" aria-labelledby="h-auto">
         <h2 id="h-auto">2. 自動で下書きを作る</h2>
-        <p class="sub">ルール：希望休には入れない／昼のみの人は昼だけ、夜のみの人は夜だけ／両方の人で不足を埋める／必要人数を超えて入れない（余分な労働時間を作らない）／月曜定休。すでに手で入れたセルは上書きしません。</p>
+        <p class="sub">ルール：希望休には入れない／昼のみの人は昼だけ、夜のみの人は夜だけ／両方の人で不足を埋める／必要人数を超えて入れない（余分な労働時間を作らない）／月曜定休。すでに手で入れたセルは上書きしません。希望が未入力の日には入れません（未入力＝出勤不可として扱います）。メモや希望文に書かれた希望時間（例：18:00から）も守り、その時間に合わないパターンは入れません。</p>
         <div class="row" style="margin-top:8px">
           <button type="button" class="btn primary" id="autoBtn">自動作成する</button>
-          <label class="chk"><input type="checkbox" id="useNoWish"> 希望未提出の人も候補に入れる</label>
+          <label class="chk"><input type="checkbox" id="useNoWish"> 希望未提出の人も候補に入れる（提出済みの人の未入力日には入れません）</label>
           <button type="button" class="btn" id="clearAssign">この店の配置を全部消す</button>
         </div>
         <div class="msg" id="autoMsg" role="status"></div>
@@ -243,9 +251,15 @@
 
       <section class="card" aria-labelledby="h-matrix">
         <h2 id="h-matrix">3. シフト表（最終チェック）</h2>
-        <p class="sub">セルをタップするとパターンを変更できます。薄黄色のセルは希望が出ている日、グレーの文字は希望の内容（昼・夜・両・休）です。日付の下線が赤い日は、必要人数に足りていません。</p>
+        <p class="sub">セルをタップするとパターンを変更できます。薄黄色のセルは希望が出ている日、グレーの文字は希望の内容（昼・夜・両・休）で、その下の赤い時刻は希望時間です。「未」は希望が未入力の日で、自動作成では入れません。日付の下線が赤い日は、必要人数に足りていません。</p>
         <div class="matrixwrap" id="matrixWrap"></div>
         <div class="legend" id="legend"></div>
+      </section>
+
+      <section class="card" aria-labelledby="h-wishlist">
+        <h2 id="h-wishlist">希望一覧（スタッフごと）</h2>
+        <p class="sub">取り込んだ希望をスタッフごとにまとめています。シフト表を手で直すとき、LINEを開き直さずにここで確認できます。未入力の日は自動作成では入れません。</p>
+        <div id="wishList"></div>
       </section>
 
       <section class="card" aria-labelledby="h-settings">
@@ -467,9 +481,10 @@
     function S(){ return state.stores[state.store]; }
     function M(){
       var st = S(), key = state.year+'-'+state.month;
-      if (!st.months[key]) st.months[key] = { cells:{}, wish:{}, memo:{}, confirmed:false, saved:true, savedAt:'' };
+      if (!st.months[key]) st.months[key] = { cells:{}, wish:{}, wishTime:{}, memo:{}, confirmed:false, saved:true, savedAt:'' };
       var m = st.months[key];
       if (!m.memo) m.memo = {};
+      if (!m.wishTime) m.wishTime = {};
       if (typeof m.confirmed !== 'boolean') m.confirmed = false;
       if (typeof m.saved !== 'boolean') m.saved = true;
       return m;
@@ -503,6 +518,7 @@
       return null;
     }
     function getWish(name, d){ var w = M().wish[name]; return w ? (w[d] || null) : null; }
+    function getWishTime(name, d){ var t = (M().wishTime || {})[name]; return t ? (t[d] || null) : null; }
     function staffHours(name){
       var c = M().cells[name] || {}, total = 0;
       for (var d in c){ var p = patByCode(c[d]); if (p) total += p.hours; }
@@ -559,14 +575,17 @@
       }
       html += '</tr></thead><tbody>';
       st.staff.forEach(function(name){
+        var hasAnyWish = !!(M().wish[name] && Object.keys(M().wish[name]).length > 0);
         html += '<tr><td class="name"><span class="nm">'+esc(name)+'</span><span class="tot">'+fmtHours(staffHours(name))+'</span></td>';
         for (d=1; d<=n; d++){
           if (isClosed(d)){ html += '<td class="cell closed"></td>'; continue; }
-          var code = getCell(name, d), wish = getWish(name, d);
+          var code = getCell(name, d), wish = getWish(name, d), wt = getWishTime(name, d);
           var inner = '';
           if (code === OFF) inner = '<span class="pat off">ー</span>';
           else if (code){ var p = patByCode(code); inner = p ? '<span class="pat" style="background:'+p.bg+';color:'+p.fg+'">'+esc(p.code)+'</span>' : ''; }
-          else if (wish) inner = '<span class="wishmark'+(wish==='off'?' off':'')+'">'+WISH_SHORT[wish]+'</span>';
+          else if (wish) inner = '<span class="wishmark'+(wish==='off'?' off':'')+'">'+WISH_SHORT[wish]+
+            (wt ? '<span class="wt">'+esc(fmtWishTime(wt))+'</span>' : '')+'</span>';
+          else if (hasAnyWish) inner = '<span class="nonemark">未</span>';
           html += '<td class="cell'+(wish&&!code?' wish':'')+'"><button type="button" data-name="'+esc(name)+'" data-day="'+d+'" aria-label="'+esc(name)+' '+state.month+'月'+d+'日">'+inner+'</button></td>';
         }
         html += '</tr>';
@@ -582,6 +601,8 @@
         lg += '<span class="li"><span class="pat" style="background:'+p.bg+';color:'+p.fg+'">'+esc(p.code)+'</span>'+esc(patLabel(p))+'</span>';
       });
       lg += '<span class="li"><span class="pat off">ー</span>休み</span>';
+      lg += '<span class="li"><span class="wishmark">昼・夜・両・休</span>希望（赤い時刻は希望時間）</span>';
+      lg += '<span class="li"><span class="nonemark">未</span>希望未入力（自動作成では入れません）</span>';
       $('legend').innerHTML = lg;
       renderStats();
     }
@@ -650,7 +671,7 @@
         markDirty();
         if (S().canDo[old]){ S().canDo[nw] = S().canDo[old]; delete S().canDo[old]; }
         for (var mk in S().months){
-          ['cells','wish','memo'].forEach(function(k){
+          ['cells','wish','wishTime','memo'].forEach(function(k){
             var bucket = S().months[mk][k];
             if (bucket && bucket[old]){ bucket[nw] = bucket[old]; delete bucket[old]; }
           });
@@ -666,7 +687,7 @@
         markDirty();
         S().staff.splice(idx,1);
         delete S().canDo[nm];
-        for (var mk in S().months){ delete S().months[mk].cells[nm]; delete S().months[mk].wish[nm]; if (S().months[mk].memo) delete S().months[mk].memo[nm]; }
+        for (var mk in S().months){ delete S().months[mk].cells[nm]; delete S().months[mk].wish[nm]; if (S().months[mk].wishTime) delete S().months[mk].wishTime[nm]; if (S().months[mk].memo) delete S().months[mk].memo[nm]; }
         persistAuto();
         renderAll();
       });
@@ -706,7 +727,41 @@
         markDirty(); renderMatrix(); renderLockState();
       });
     }
-    function renderAll(){ renderMonth(); renderNeeds(); renderMatrix(); renderStaffSettings(); renderPatTable(); renderLockState(); }
+
+    /* ---------- wish list view (per staff, for manual fixing) ---------- */
+    function renderWishList(){
+      var st = S(), n = daysInMonth(), html = '';
+      var labels = {lunch:'昼のみ可', dinner:'夜のみ可', both:'両方可', off:'希望休'};
+      st.staff.forEach(function(name){
+        var wish = M().wish[name] || {}, times = (M().wishTime || {})[name] || {}, memo = M().memo[name] || '';
+        var groups = {lunch:[], dinner:[], both:[], off:[]}, unentered = [];
+        for (var d = 1; d <= n; d++){
+          if (isClosed(d)) continue;
+          if (wish[d]) groups[wish[d]].push(d); else unentered.push(d);
+        }
+        var total = groups.lunch.length + groups.dinner.length + groups.both.length + groups.off.length;
+        html += '<div class="wishperson"><h3>' + esc(name) +
+          (total === 0 ? ' <span class="tag warn">希望未提出</span>' : '') + '</h3>';
+        if (total === 0){
+          html += '<p class="sub">この月の希望はまだ取り込まれていません。自動作成では候補に入りません（「希望未提出の人も候補に入れる」をONにした場合を除く）。</p>';
+        } else {
+          ['lunch','dinner','both','off'].forEach(function(k){
+            if (!groups[k].length) return;
+            var parts = groups[k].map(function(d){
+              return d + '日(' + WD[dowOf(d)] + ')' + (times[d] ? '（' + fmtWishTime(times[d]) + '）' : '');
+            });
+            html += '<p class="wishline"><b>' + labels[k] + '：</b>' + esc(parts.join('、')) + '</p>';
+          });
+          if (unentered.length) html += '<p class="wishline sub">未入力（自動作成では入れません）：' +
+            unentered.map(function(d){ return d + '日'; }).join('、') + '</p>';
+        }
+        if (memo) html += '<p class="wishmemo">メモ：' + esc(memo) + '</p>';
+        html += '</div>';
+      });
+      if (!st.staff.length) html = '<p class="sub">スタッフがまだいません。</p>';
+      $('wishList').innerHTML = html;
+    }
+    function renderAll(){ renderMonth(); renderNeeds(); renderMatrix(); renderWishList(); renderStaffSettings(); renderPatTable(); renderLockState(); }
 
     /* ---------- picker sheet ---------- */
     var pickName = null, pickDay = null;
@@ -721,7 +776,10 @@
       }
       var wish = getWish(name, d), cur = getCell(name, d);
       $('sheetTitle').textContent = name+' ／ '+state.month+'月'+d+'日('+WD[dowOf(d)]+')';
-      $('sheetInfo').textContent = '希望：' + (wish ? {lunch:'昼のみ', dinner:'夜のみ', both:'両方可', off:'希望休'}[wish] : '未提出') +
+      var wt = getWishTime(name, d), memo = M().memo[name] || '';
+      $('sheetInfo').textContent = '希望：' + (wish ? {lunch:'昼のみ', dinner:'夜のみ', both:'両方可', off:'希望休'}[wish] : '未入力（自動作成では入りません）') +
+        (wt ? ' ／ 希望時間：' + fmtWishTime(wt) : '') +
+        (memo ? ' ／ メモ：' + memo : '') +
         (isWeekend(d) ? ' ／ 土日祝の必要人数で判定' : '');
       var html = '';
       PATTERNS.forEach(function(p){
@@ -771,6 +829,116 @@
       if (/希望|シフト|可|休|昼|夜|両方|メモ|店舗|名前|です|ます|ください|お願い|ありがとう|よろしく|お疲れ|すみません|ございます|でした|します|ました|ません/.test(line)) return false;
       return /^[ぁ-んァ-ヶー一-龥々\s　]+$/.test(line);
     }
+
+    /* ---------- desired-time parsing (memo / wish lines) ---------- */
+    function normDigits(s){
+      return String(s == null ? '' : s)
+        .replace(/[０-９]/g, function(c){ return '０１２３４５６７８９'.indexOf(c); })
+        .replace(/：/g, ':');
+    }
+    function normTimeText(s){
+      return normDigits(s)
+        .replace(/(\d{1,2})時半/g, '$1:30')
+        .replace(/(\d{1,2})時(\d{1,2})分/g, '$1:$2')
+        .replace(/(\d{1,2})時/g, '$1:00');
+    }
+    function parseClock(h, m){
+      h = parseInt(h, 10); m = m ? parseInt(m, 10) : 0;
+      if (isNaN(h) || isNaN(m) || h < 0 || h > 24 || m > 59) return null;
+      return h * 60 + m;
+    }
+    // Extract a desired time window from text such as
+    // 「18:00から」「18時以降」「18:00〜21:00」「〜21:00まで」「18:00出勤希望」.
+    // Returns {from: minutes|null, to: minutes|null} or null.
+    function parseTimeRange(text){
+      if (!text) return null;
+      var t = normTimeText(text), m, from = null, to = null;
+      m = t.match(/(\d{1,2}):(\d{2})\s*[〜~～\-–—]\s*(\d{1,2}):(\d{2})/);
+      if (m){
+        from = parseClock(m[1], m[2]); to = parseClock(m[3], m[4]);
+        if (from != null && to != null) return {from:from, to:to};
+      }
+      m = t.match(/(\d{1,2}):(\d{2})\s*(?:から|以降|出勤|〜|~|～)/);
+      if (m) from = parseClock(m[1], m[2]);
+      m = t.match(/(\d{1,2}):(\d{2})\s*(?:まで|迄|退勤|上がり)/);
+      if (m) to = parseClock(m[1], m[2]);
+      if (from == null && to == null){
+        m = t.match(/(\d{1,2}):(\d{2})\s*(?:希望|なら)/);
+        if (m) from = parseClock(m[1], m[2]);
+      }
+      return (from == null && to == null) ? null : {from:from, to:to};
+    }
+    function fmtWishTime(wt){
+      if (!wt) return '';
+      if (wt.from != null && wt.to != null) return fmtTime(wt.from) + '〜' + fmtTime(wt.to);
+      if (wt.from != null) return fmtTime(wt.from) + 'から';
+      if (wt.to != null) return fmtTime(wt.to) + 'まで';
+      return '';
+    }
+    function inferBandFromTime(tm){
+      if (tm && tm.from != null && tm.from >= 900) return 'dinner';
+      if (tm && tm.to != null && tm.to <= 960) return 'lunch';
+      return 'both';
+    }
+    // Day list that may carry per-day times: "5日（18:00〜）、6日 18時から".
+    // Returns {days:[{day,time}], rest: text before the first day (category-level time)}.
+    function parseDayListTimes(val){
+      var out = [], seen = {}, matches = [], m, re = /(\d{1,2})\s*日/g;
+      while ((m = re.exec(val)) !== null) matches.push({day:parseInt(m[1],10), start:m.index, end:re.lastIndex});
+      if (matches.length === 0){
+        parseDayList(val).forEach(function(d){ out.push({day:d, time:null}); });
+        return {days:out, rest:val};
+      }
+      matches.forEach(function(mm, i){
+        var segEnd = (i + 1 < matches.length) ? matches[i+1].start : val.length;
+        var tm = parseTimeRange(val.slice(mm.end, segEnd));
+        if (mm.day >= 1 && mm.day <= 31 && !seen[mm.day]){ seen[mm.day] = 1; out.push({day:mm.day, time:tm}); }
+      });
+      return {days:out, rest:val.slice(0, matches[0].start)};
+    }
+    // Reflect memo wishes such as 「18:00から出勤希望」(all available days),
+    // 「12日は17時からなら出勤できます」(that day only) and
+    // 「土曜は昼のみ希望」(narrow both -> lunch on Saturdays).
+    // Never overrides 希望休. Explicit-day segments may create a wish entry
+    // for a day that had none (「12日は17時から出勤できます」 = available that day).
+    function applyMemoWishes(entries, times, memo){
+      if (!memo) return 0;
+      var applied = 0;
+      String(memo).split(/[／\/・。\n]+/).forEach(function(seg){
+        seg = seg.trim(); if (!seg) return;
+        var tm = parseTimeRange(seg);
+        var bandOnly = /昼のみ|昼だけ/.test(seg) ? 'lunch' : (/夜のみ|夜だけ/.test(seg) ? 'dinner' : null);
+        if (!tm && !bandOnly) return;
+        var dayNums = [], m, re = /(\d{1,2})\s*日/g;
+        while ((m = re.exec(seg)) !== null) dayNums.push(parseInt(m[1], 10));
+        var targets = null, explicitDays = false;
+        if (dayNums.length){ targets = dayNums; explicitDays = true; }
+        else {
+          var wdMap = {'日曜':0,'月曜':1,'火曜':2,'水曜':3,'木曜':4,'金曜':5,'土曜':6}, wds = [];
+          for (var k in wdMap) if (seg.indexOf(k) >= 0) wds.push(wdMap[k]);
+          if (/土日/.test(seg)) wds = [0, 6];
+          if (/平日/.test(seg)) wds = [1, 2, 3, 4, 5];
+          if (wds.length){
+            targets = [];
+            for (var d = 1; d <= daysInMonth(); d++) if (wds.indexOf(dowOf(d)) >= 0) targets.push(d);
+          }
+        }
+        if (!targets){ targets = []; for (var d2 = 1; d2 <= daysInMonth(); d2++) targets.push(d2); }
+        targets.forEach(function(d){
+          if (d < 1 || d > daysInMonth() || isClosed(d)) return;
+          var w = entries[d];
+          if (!w){
+            if (!explicitDays) return;
+            entries[d] = bandOnly || inferBandFromTime(tm);
+            w = entries[d]; applied++;
+          }
+          if (w === 'off') return;
+          if (tm && !times[d]){ times[d] = tm; applied++; }
+          if (bandOnly && w === 'both'){ entries[d] = bandOnly; applied++; }
+        });
+      });
+      return applied;
+    }
     function importWishes(){
       var text = $('wishText').value, st = S();
       if (!text.trim()){ showMsg($('importMsg'), '希望文が貼られていません。', false); return; }
@@ -787,7 +955,7 @@
            メモ：…
          The legacy "名前 12/5 昼" line format is still accepted inside a block. */
       var blocks = [], cur = null, mismatch = null;
-      function newBlock(){ cur = { name:null, entries:{}, memo:'', expandBoth:false, store:null, year:null, month:null }; blocks.push(cur); }
+      function newBlock(){ cur = { name:null, entries:{}, times:{}, bothTime:null, memo:'', expandBoth:false, store:null, year:null, month:null }; blocks.push(cur); }
       function checkHeader(line){
         var sm = line.match(/(武生店|越前店|あわら店|松岡店|学園店)/);
         var ym = line.match(/(\d{4})\s*年\s*(\d{1,2})\s*月/);
@@ -800,9 +968,16 @@
         return true;
       }
       var catKey = null; // current template category while scanning continuation lines
+      var catTime = null; // category-level desired time, e.g. 「夜のみ可：18時から 5日、6日」
       function setEntries(wish, days){
         if (!cur) newBlock();
-        days.forEach(function(d){ if (d>=1 && d<=daysInMonth()) cur.entries[d] = wish; });
+        days.forEach(function(x){
+          var d = (typeof x === 'number') ? x : x.day;
+          if (d>=1 && d<=daysInMonth()){
+            cur.entries[d] = wish;
+            if (x && x.time) cur.times[d] = x.time;
+          }
+        });
       }
       lines.forEach(function(raw){
         var line = raw.trim(); if (!line) return;
@@ -825,13 +1000,31 @@
           var wv = mCat[1].indexOf('休')>=0 ? 'off' : (mCat[1].indexOf('両')>=0 ? 'both' : (mCat[1].indexOf('昼')>=0 ? 'lunch' : 'dinner'));
           catKey = wv;
           var val = mCat[2];
-          if (wv==='both' && /それ以外|全部|すべて|全て/.test(val)){ cur.expandBoth = true; return; }
-          if (/なし|無し|ナシ/.test(val)) return;
-          setEntries(wv, parseDayList(val));
+          if (wv==='both' && /それ以外|全部|すべて|全て/.test(val)){
+            cur.expandBoth = true;
+            catTime = parseTimeRange(val.replace(/それ以外全部|それ以外|全部|すべて|全て/g, ''));
+            if (catTime) cur.bothTime = catTime;
+            return;
+          }
+          if (/なし|無し|ナシ/.test(val)){ catTime = null; return; }
+          var parsed = parseDayListTimes(val);
+          catTime = parseTimeRange(parsed.rest);
+          parsed.days.forEach(function(x){ if (!x.time && catTime) x.time = catTime; });
+          setEntries(wv, parsed.days);
           return;
         }
         // continuation of a wrapped day list, e.g. a lone "13日" line under 希望休
-        if (catKey && /^[\d\s　、,・日]+$/.test(line)){ setEntries(catKey, parseDayList(line)); return; }
+        if (catKey && /^[\d\s　、,・日:：時分からまで〜~～\-()（）]+$/.test(line)){
+          var cont = parseDayListTimes(line);
+          if (cont.days.length){
+            cont.days.forEach(function(x){ if (!x.time && catTime) x.time = catTime; });
+            setEntries(catKey, cont.days);
+          } else {
+            var contTime = parseTimeRange(line);
+            if (contTime) catTime = contTime;
+          }
+          return;
+        }
         // legacy per-day lines: "12/5 昼" or "名前 12/5 両方"
         var mFull = line.match(/^(.{1,12}?)[\s　]+(\d{1,2})[/月](\d{1,2})日?\s*(.*)$/);
         var mDate = line.match(/(\d{1,2})[/月](\d{1,2})日?\s*(.*)$/);
@@ -839,8 +1032,9 @@
           if (!cur || (cur.name && normName(cur.name) !== normName(mFull[1]))) newBlock();
           cur.name = mFull[1].trim(); catKey = null;
           if (parseInt(mFull[2],10) === state.month){
-            var w2 = wishFromWord(mFull[4] || '');
-            if (w2) setEntries(w2, [parseInt(mFull[3],10)]);
+            var tm2 = parseTimeRange(mFull[4] || '');
+            var w2 = wishFromWord(mFull[4] || '') || (tm2 ? inferBandFromTime(tm2) : null);
+            if (w2) setEntries(w2, [{day:parseInt(mFull[3],10), time:tm2}]);
           }
           return;
         }
@@ -848,8 +1042,9 @@
           if (!cur) newBlock();
           catKey = null;
           if (parseInt(mDate[1],10) === state.month){
-            var w3 = wishFromWord(mDate[3] || '');
-            if (w3) setEntries(w3, [parseInt(mDate[2],10)]);
+            var tm3 = parseTimeRange(mDate[3] || '');
+            var w3 = wishFromWord(mDate[3] || '') || (tm3 ? inferBandFromTime(tm3) : null);
+            if (w3) setEntries(w3, [{day:parseInt(mDate[2],10), time:tm3}]);
           }
           return;
         }
@@ -884,38 +1079,59 @@
       blocks.forEach(function(b){
         if (!b.name) return;
         var nm = ensureName(b.name); if (!nm) return;
-        if (!pending[nm]) pending[nm] = { entries:{}, memo:'' };
+        if (!pending[nm]) pending[nm] = { entries:{}, times:{}, memo:'' };
         var keys = Object.keys(b.entries);
         if (b.expandBoth){
           for (var d=1; d<=daysInMonth(); d++){
             if (isClosed(d)) continue;
             if (b.entries[d]) continue;
             b.entries[d] = 'both'; keys.push(String(d));
+            if (b.bothTime && !b.times[d]) b.times[d] = b.bothTime;
           }
         }
         keys.forEach(function(k){ pending[nm].entries[k] = b.entries[k]; });
+        Object.keys(b.times).forEach(function(k){ pending[nm].times[k] = b.times[k]; });
         if (b.memo) pending[nm].memo = b.memo;
       });
+      var timeCount = 0;
       Object.keys(pending).forEach(function(nm){
-        var keys = Object.keys(pending[nm].entries);
+        var p = pending[nm];
+        applyMemoWishes(p.entries, p.times, p.memo);
+        var keys = Object.keys(p.entries);
         M().wish[nm] = {};
-        keys.forEach(function(k){ M().wish[nm][k] = pending[nm].entries[k]; });
+        keys.forEach(function(k){ M().wish[nm][k] = p.entries[k]; });
+        if (!M().wishTime) M().wishTime = {};
+        M().wishTime[nm] = {};
+        Object.keys(p.times).forEach(function(k){
+          if (p.entries[k] && p.entries[k] !== 'off') M().wishTime[nm][k] = p.times[k];
+        });
+        timeCount += Object.keys(M().wishTime[nm]).length;
         added += keys.length;
         if (keys.length) names[nm] = 1;
-        if (pending[nm].memo) M().memo[nm] = pending[nm].memo;
+        if (p.memo) M().memo[nm] = p.memo;
       });
       var nNames = Object.keys(names).length;
       if (added === 0 && Object.keys(pending).length === 0) showMsg($('importMsg'), '読み取れる希望がありませんでした。「希望休：3日」「昼のみ可：1日」「両方可：それ以外全部」のような定型文か、日付（例：12/5）と「昼／夜／両方／休」が入っているか確認してください。', false);
-      else { markDirty(); showMsg($('importMsg'), nNames+'名・'+added+'件の希望を反映しました（貼った人の希望は、新しい文の内容に置き換えました）。' + (unknown.length ? '新規スタッフとして追加：'+unknown.join('、') : ''), true); }
+      else { markDirty(); showMsg($('importMsg'), nNames+'名・'+added+'件の希望を反映しました（貼った人の希望は、新しい文の内容に置き換えました）。' + (timeCount ? '希望時間も'+timeCount+'件読み取りました（自動作成で守ります）。' : '') + (unknown.length ? '新規スタッフとして追加：'+unknown.join('、') : ''), true); }
       renderAll();
     }
     $('importWish').addEventListener('click', importWishes);
     $('clearWishText').addEventListener('click', function(){ $('wishText').value=''; });
 
     /* ---------- auto assign ---------- */
-    function pickPattern(name, want, needL, needD){
+    function pickPattern(name, want, needL, needD, day){
       var can = S().canDo[name] || {}, list = [];
-      PATTERNS.forEach(function(p){ if (can[p.code] && p.start!=null) list.push(p); });
+      var wt = (day != null) ? getWishTime(name, day) : null;
+      PATTERNS.forEach(function(p){
+        if (!can[p.code] || p.start == null) return;
+        // desired time is a hard limit: pattern must start at/after the
+        // desired start and end at/before the desired end
+        if (wt){
+          if (wt.from != null && p.start < wt.from) return;
+          if (wt.to != null && p.end > wt.to) return;
+        }
+        list.push(p);
+      });
       function first(pred){ for (var i=0;i<list.length;i++) if (pred(list[i])) return list[i]; return null; }
       // 昼のみ / 夜のみ wishes are hard limits: never fall back to a full-day
       // pattern that covers the other band. No suitable pattern -> leave unfilled.
@@ -933,6 +1149,8 @@
     function autoAssign(){
       if (isConfirmed()){ showMsg($('autoMsg'), '確定済みのため自動作成できません。「4. 確定と保存」で確定を取り消してから実行してください。', false); return; }
       var st = S(), useNo = $('useNoWish').checked, placed = 0, offs = 0;
+      var hasWish = {};
+      st.staff.forEach(function(nm){ hasWish[nm] = !!(M().wish[nm] && Object.keys(M().wish[nm]).length > 0); });
       for (var d=1; d<=daysInMonth(); d++){
         if (isClosed(d)) continue;
         var need = needsFor(d);
@@ -952,15 +1170,15 @@
           if (getCell(name, d)) continue;
           var w = getWish(name, d);
           if (w==='off') continue;
-          if (!w && !useNo) continue;
-          var p = pickPattern(name, w || 'both', needL, needD);
+          if (!w && (!useNo || hasWish[name])) continue; // unentered day = unavailable; the checkbox only covers staff with no wishes at all
+          var p = pickPattern(name, w || 'both', needL, needD, d);
           if (!p) continue;
           setCell(name, d, p.code); placed++;
           if (covers(p,'lunch')) needL--;
           if (covers(p,'dinner')) needD--;
         }
       }
-      showMsg($('autoMsg'), '下書きを作りました：配置 '+placed+'件、希望休 '+offs+'件。足りない日は下の「不足」一覧とシフト表で確認して、タップで直してください。', true);
+      showMsg($('autoMsg'), '下書きを作りました：配置 '+placed+'件、希望休 '+offs+'件。希望が未入力の日には入れていません。足りない日は下の「不足」一覧とシフト表で確認して、タップで直してください。', true);
       renderMatrix(); renderStaffSettings(); renderLockState();
     }
     $('autoBtn').addEventListener('click', autoAssign);
