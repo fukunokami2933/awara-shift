@@ -226,7 +226,7 @@
 
       <section class="card" aria-labelledby="h-import">
         <h2 id="h-import">1. 希望を取り込む</h2>
-        <p class="sub">スタッフが「シフト希望入力」ページで作ったLINE文を、まとめて貼ってください。「希望休：3日、6日」「昼のみ可：1日、2日」「両方可：それ以外全部」の定型文のまま読み取ります（「それ以外全部」は月曜定休と指定済みの日を除く全営業日に広げます）。1行目の店舗・月が武生店・表示中の月と違う文は、取り込まずに止めて知らせます。名前がスタッフ一覧にない人は、自動で追加されます（名前の空白の有無は同一人物として扱います）。メモ欄の「18:00から出勤希望」「12日は17時から」のような希望時間も読み取り、自動作成で守ります。希望が未入力の日は、自動作成では出勤不可として扱います。</p>
+        <p class="sub">スタッフが「シフト希望入力」ページで作ったLINE文を、まとめて貼ってください。「希望休：3日、6日」「昼のみ可：1日、2日」「両方可：それ以外全部」の定型文のまま読み取ります（「それ以外全部」は定休日（月曜。祝日の月曜は営業、翌火曜が休み）と指定済みの日を除く全営業日に広げます）。1行目の店舗・月が武生店・表示中の月と違う文は、取り込まずに止めて知らせます。名前がスタッフ一覧にない人は、自動で追加されます（名前の空白の有無は同一人物として扱います）。メモ欄の「18:00から出勤希望」「12日は17時から」のような希望時間も読み取り、自動作成で守ります。希望が未入力の日は、自動作成では出勤不可として扱います。</p>
         <textarea id="wishText" rows="6" placeholder="ここにスタッフ全員分の希望文を貼る"></textarea>
         <div class="row" style="margin-top:10px">
           <button type="button" class="btn primary" id="importWish">希望を反映する</button>
@@ -238,7 +238,7 @@
 
       <section class="card" aria-labelledby="h-auto">
         <h2 id="h-auto">2. 自動で下書きを作る</h2>
-        <p class="sub">ルール：希望休には入れない／昼のみの人は昼だけ、夜のみの人は夜だけ／両方の人で不足を埋める／必要人数を超えて入れない（余分な労働時間を作らない）／月曜定休。すでに手で入れたセルは上書きしません。希望が未入力の日には入れません（未入力＝出勤不可として扱います）。メモや希望文に書かれた希望時間（例：18:00から）も守り、その時間に合わないパターンは入れません。</p>
+        <p class="sub">ルール：希望休には入れない／昼のみの人は昼だけ、夜のみの人は夜だけ／両方の人で不足を埋める／必要人数を超えて入れない（余分な労働時間を作らない）／定休日（月曜。祝日の月曜は営業、翌火曜が休み）。すでに手で入れたセルは上書きしません。希望が未入力の日には入れません（未入力＝出勤不可として扱います）。メモや希望文に書かれた希望時間（例：18:00から）も守り、その時間に合わないパターンは入れません。</p>
         <div class="row" style="margin-top:8px">
           <button type="button" class="btn primary" id="autoBtn">自動作成する</button>
           <label class="chk"><input type="checkbox" id="useNoWish"> 希望未提出の人も候補に入れる（提出済みの人の未入力日には入れません）</label>
@@ -346,7 +346,7 @@
         <div class="msg" id="dataMsg" role="status"></div>
       </section>
 
-      <p class="sub">運用メモ：月曜定休（祝日の場合は翌火曜も休みになる運用は、日付をタップして全員「ー」にしてください）。朝礼10:50・夕礼17:25は各パターンの開始前に実施します。</p>
+      <p class="sub">運用メモ：月曜定休。祝日の月曜は営業日として入力でき、翌火曜が定休日になります。朝礼10:50・夕礼17:25は各パターンの開始前に実施します。</p>
     </main>
 
     <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
@@ -500,7 +500,14 @@
     function daysInMonth(){ return new Date(state.year, state.month, 0).getDate(); }
     function dateKey(d){ return state.year+'-'+state.month+'-'+d; }
     function dowOf(d){ return new Date(state.year, state.month-1, d).getDay(); }
-    function isClosed(d){ return dowOf(d)===1; } // Monday
+    function isHolidayYMD(y,m,d){ return HOLIDAYS[y+'-'+m+'-'+d]===1; }
+    function isClosed(d){ // Monday closed; if Monday is a holiday, open Mon and close Tue
+      var w = dowOf(d);
+      if (w===1) return !isHolidayYMD(state.year, state.month, d);
+      if (w===2){ var prev = new Date(state.year, state.month-1, d-1);
+        return isHolidayYMD(prev.getFullYear(), prev.getMonth()+1, prev.getDate()); }
+      return false;
+    }
     function isWeekend(d){
       var w = dowOf(d);
       return w===0 || w===6 || HOLIDAYS[state.year+'-'+state.month+'-'+d]===1;
@@ -626,7 +633,7 @@
       $('statGrid').innerHTML =
         '<div class="stat"><div class="v">'+fmtHours(totalH)+'</div><div class="k">店舗の合計労働時間</div></div>' +
         '<div class="stat"><div class="v">'+st.staff.length+'名</div><div class="k">スタッフ数</div></div>' +
-        '<div class="stat"><div class="v">'+days+'日</div><div class="k">営業日（月曜定休を除く）</div></div>';
+        '<div class="stat"><div class="v">'+days+'日</div><div class="k">営業日（定休日を除く）</div></div>';
       if (shortList.length===0) $('shortArea').innerHTML = '<p class="allok">必要人数は全日そろっています。</p>';
       else $('shortArea').innerHTML = '<ul class="shortlist">' + shortList.map(function(x){ return '<li>不足：'+esc(x)+'</li>'; }).join('') + '</ul>';
       var wcount = 0, wnames = 0;
