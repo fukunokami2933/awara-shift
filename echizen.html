@@ -86,6 +86,8 @@
         font-size:11.5px; line-height:1.25; padding:4px 0 3px; min-width:34px; }
       table.matrix thead th .dn{ font-size:13px; font-weight:800; display:block; }
       table.matrix thead th.short{ box-shadow:inset 0 -3px 0 var(--warn); }
+      table.matrix thead th[data-hday]{ cursor:pointer; }
+      table.matrix thead th .ovr{ display:block; font-size:10px; font-weight:800; color:var(--warn); }
       table.matrix th.name, table.matrix td.name{ position:sticky; left:0; z-index:2; background:var(--surface);
         min-width:118px; max-width:118px; text-align:left; padding:4px 7px; }
       table.matrix thead th.name{ z-index:4; background:var(--surface2); font-size:12px; }
@@ -346,7 +348,7 @@
         <div class="msg" id="dataMsg" role="status"></div>
       </section>
 
-      <p class="sub">運用メモ：月曜定休。祝日の月曜は営業日として入力でき、翌火曜が定休日になります。朝礼10:50・夕礼17:25は各パターンの開始前に実施します。</p>
+      <p class="sub">運用メモ：月曜定休。祝日の月曜は営業日として入力でき、翌火曜が定休日になります。年末年始は1/1〜1/3休み、1/4（月）は営業です。臨時休業・臨時営業は、シフト表の日付（数字）をタップするとその日だけ定休／営業に切り替えられます（もう一度タップで通常に戻ります。「休」「営」の印が付きます。確定後は変更できません）。朝礼10:50・夕礼17:25は各パターンの開始前に実施します。</p>
     </main>
 
     <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle">
@@ -491,6 +493,7 @@
       var m = st.months[key];
       if (!m.memo) m.memo = {};
       if (!m.wishTime) m.wishTime = {};
+      if (!m.dayOverride) m.dayOverride = {};
       if (typeof m.confirmed !== 'boolean') m.confirmed = false;
       if (typeof m.saved !== 'boolean') m.saved = true;
       return m;
@@ -501,7 +504,15 @@
     function dateKey(d){ return state.year+'-'+state.month+'-'+d; }
     function dowOf(d){ return new Date(state.year, state.month-1, d).getDay(); }
     function isHolidayYMD(y,m,d){ return HOLIDAYS[y+'-'+m+'-'+d]===1; }
+    var SPECIAL_CLOSED = {'2027-1-1':1,'2027-1-2':1,'2027-1-3':1}; // year-end closure
+    var SPECIAL_OPEN = {'2027-1-4':1}; // open despite Monday
     function isClosed(d){ // Monday closed; if Monday is a holiday, open Mon and close Tue
+      var ov = M().dayOverride[d]; // manager override for this date: 'closed' | 'open'
+      if (ov === 'closed') return true;
+      if (ov === 'open') return false;
+      var key = state.year+'-'+state.month+'-'+d;
+      if (SPECIAL_CLOSED[key]===1) return true;
+      if (SPECIAL_OPEN[key]===1) return false;
       var w = dowOf(d);
       if (w===1) return !isHolidayYMD(state.year, state.month, d);
       if (w===2){ var prev = new Date(state.year, state.month-1, d-1);
@@ -584,7 +595,8 @@
         var w = dowOf(d), cls = isClosed(d) ? 'closedtxt' : (w===0||HOLIDAYS[state.year+'-'+state.month+'-'+d]===1 ? 'sun' : (w===6 ? 'sat' : ''));
         var cnt = dayCounts(d), need = needsFor(d);
         var short = !isClosed(d) && (cnt.lunch < need.lunch || cnt.dinner < need.dinner);
-        html += '<th class="'+(short?'short':'')+'"><span class="dn '+cls+'">'+d+'</span><span class="'+cls+'">'+WD[w]+'</span></th>';
+        var ov = M().dayOverride[d];
+        html += '<th class="'+(short?'short':'')+'" data-hday="'+d+'" title="タップで定休／営業を切り替え"><span class="dn '+cls+'">'+d+'</span><span class="'+cls+'">'+WD[w]+'</span>'+(ov?'<span class="ovr">'+(ov==='closed'?'休':'営')+'</span>':'')+'</th>';
       }
       html += '</tr></thead><tbody>';
       st.staff.forEach(function(name){
@@ -608,6 +620,15 @@
       var btns = $('matrixWrap').querySelectorAll('td.cell button');
       for (i=0;i<btns.length;i++) btns[i].addEventListener('click', function(){
         openPicker(this.getAttribute('data-name'), parseInt(this.getAttribute('data-day'),10));
+      });
+      var hds = $('matrixWrap').querySelectorAll('th[data-hday]');
+      for (i=0;i<hds.length;i++) hds[i].addEventListener('click', function(){
+        if (isConfirmed()) return;
+        var d = parseInt(this.getAttribute('data-hday'),10);
+        var ov = M().dayOverride;
+        if (ov[d]) delete ov[d]; // back to automatic rule
+        else ov[d] = isClosed(d) ? 'open' : 'closed'; // flip this date only
+        markDirty(); renderAll();
       });
       var lg = '';
       PATTERNS.forEach(function(p){
