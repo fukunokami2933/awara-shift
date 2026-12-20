@@ -62,6 +62,11 @@ td input.nm{width:110px}
 <div id="texts"></div>
 </div>
 <div class="card">
+<h2>業者の休み設定</h2>
+<p class="note">業者ごとに発注できない曜日を設定できます。設定した曜日は、その業者の発注文面が出なくなります。変更はこのスマホに保存されます。</p>
+<div id="closedSettings"></div>
+</div>
+<div class="card">
 <h2>品目マスター（使用量の変更・追加）</h2>
 <p class="note">1日の使用量は開店5日間の実績から出した目安です。実態に合わせて直してください。変更はこのスマホに保存されます。</p>
 <div id="master"></div>
@@ -96,8 +101,8 @@ var DEFAULT_ITEMS=[
 var KEY="echizenOrderV1";
 var state=load();
 function load(){
- try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)return s;}catch(e){}
- return {items:JSON.parse(JSON.stringify(DEFAULT_ITEMS)),stock:{}};
+ try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items){if(!s.closed)s.closed={};return s;}}catch(e){}
+ return {items:JSON.parse(JSON.stringify(DEFAULT_ITEMS)),stock:{},closed:{}};
 }
 function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){alert("保存できませんでした");}}
 function fmt(n){return (Math.round(n*100)/100).toString();}
@@ -109,13 +114,56 @@ function needOf(it){
  var need=use*days-stock;
  return need>0?need:0;
 }
+var WEEKDAYS=["日","月","火","水","木","金","土"];
+function isClosedToday(sup){
+ var list=state.closed[sup]||[];
+ return list.indexOf(new Date().getDay())>=0;
+}
+function nextOrderDay(sup){
+ var list=state.closed[sup]||[];
+ for(var i=1;i<=7;i++){
+  var d=new Date();d.setDate(d.getDate()+i);
+  if(list.indexOf(d.getDay())<0)return (d.getMonth()+1)+"/"+d.getDate()+"（"+WEEKDAYS[d.getDay()]+"）";
+ }
+ return "未定";
+}
+function renderClosedSettings(){
+ var box=document.getElementById("closedSettings");box.innerHTML="";
+ var suppliers=[];
+ state.items.forEach(function(it){if(suppliers.indexOf(it.supplier)<0)suppliers.push(it.supplier);});
+ suppliers.forEach(function(sup){
+  var row=document.createElement("div");row.className="item";
+  var name=document.createElement("div");name.className="name";name.textContent=sup;
+  row.appendChild(name);
+  [1,2,3,4,5,6,0].forEach(function(dow){
+   var lab=document.createElement("label");lab.style.fontSize="14px";lab.style.marginRight="2px";
+   var cb=document.createElement("input");cb.type="checkbox";
+   cb.checked=(state.closed[sup]||[]).indexOf(dow)>=0;
+   cb.onchange=function(){
+    if(!state.closed[sup])state.closed[sup]=[];
+    var i=state.closed[sup].indexOf(dow);
+    if(cb.checked&&i<0)state.closed[sup].push(dow);
+    if(!cb.checked&&i>=0)state.closed[sup].splice(i,1);
+    save();render();
+   };
+   lab.appendChild(cb);lab.appendChild(document.createTextNode(WEEKDAYS[dow]));
+   row.appendChild(lab);
+  });
+  box.appendChild(row);
+ });
+}
 function render(){
  var list=document.getElementById("list");list.innerHTML="";
  var suppliers=[];
  state.items.forEach(function(it){if(suppliers.indexOf(it.supplier)<0)suppliers.push(it.supplier);});
  suppliers.forEach(function(sup){
   var card=document.createElement("div");card.className="card";
-  var h=document.createElement("h2");h.textContent=sup;card.appendChild(h);
+  var h=document.createElement("h2");h.textContent=sup+(isClosedToday(sup)?"（本日休み・発注不可）":"");card.appendChild(h);
+  if(isClosedToday(sup)){
+   var warn=document.createElement("p");warn.className="note";warn.style.color="#c0392b";warn.style.fontWeight="bold";
+   warn.textContent="本日はこの業者の休みのため発注できません。次に発注できるのは "+nextOrderDay(sup)+" です。在庫入力はできます。";
+   card.appendChild(warn);
+  }
   state.items.filter(function(it){return it.supplier===sup;}).forEach(function(it){
    var kind=document.getElementById("kind").value;
    var use=kind==="weekend"?it.weekend:it.weekday;
@@ -132,7 +180,7 @@ function render(){
   });
   list.appendChild(card);
  });
- renderTexts();renderMaster();
+ renderTexts();renderMaster();renderClosedSettings();
 }
 function updateNeeds(){
  state.items.forEach(function(it){
@@ -152,9 +200,14 @@ function renderTexts(){
   var wrap=document.createElement("div");wrap.style.marginBottom="14px";
   var label=document.createElement("label");label.textContent=sup;
   var ta=document.createElement("textarea");ta.readOnly=true;
-  ta.value=lines.length?("【越前店 発注 "+ds+"】\n"+lines.join("\n")+"\nよろしくお願いします。"):"発注なし";
+  if(isClosedToday(sup)){
+   ta.value="本日は休みのため発注できません（次回 "+nextOrderDay(sup)+"）";
+  }else{
+   ta.value=lines.length?("【越前店 発注 "+ds+"】\n"+lines.join("\n")+"\nよろしくお願いします。"):"発注なし";
+  }
   var btn=document.createElement("button");btn.className="small";btn.textContent="文面をコピー";
-  btn.onclick=function(){ta.select();document.execCommand("copy");btn.textContent="コピーしました";setTimeout(function(){btn.textContent="文面をコピー";},1500);};
+  if(isClosedToday(sup)){btn.disabled=true;btn.style.background="#aaa";btn.textContent="発注不可";}
+  btn.onclick=function(){if(isClosedToday(sup))return;ta.select();document.execCommand("copy");btn.textContent="コピーしました";setTimeout(function(){btn.textContent="文面をコピー";},1500);};
   wrap.appendChild(label);wrap.appendChild(ta);wrap.appendChild(btn);
   box.appendChild(wrap);
  });
