@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>越前店 発注アプリ</title>
+<style>
+body{font-family:-apple-system,"Hiragino Sans","Yu Gothic",sans-serif;margin:0;background:#f5f2ec;color:#222}
+header{background:#1a1a1a;color:#fff;padding:14px 16px;position:sticky;top:0;z-index:10}
+header h1{font-size:18px;margin:0}
+header p{font-size:12px;margin:4px 0 0;color:#ccc}
+main{padding:12px;max-width:640px;margin:0 auto}
+.card{background:#fff;border-radius:10px;padding:12px;margin-bottom:12px;box-shadow:0 1px 3px rgba(0,0,0,.1)}
+label{font-size:13px;color:#555}
+select,input{font-size:16px;padding:8px;border:1px solid #ccc;border-radius:6px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+button{font-size:15px;padding:10px 14px;border:none;border-radius:8px;background:#c0392b;color:#fff;cursor:pointer}
+button.sub{background:#555}
+button.small{font-size:13px;padding:6px 10px}
+h2{font-size:15px;margin:4px 0 10px;border-left:4px solid #c0392b;padding-left:8px}
+.item{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid #eee}
+.item .name{flex:1;font-size:15px}
+.item .use{font-size:12px;color:#888}
+.item input{width:76px;text-align:right}
+.item .need{width:92px;text-align:right;font-weight:bold;color:#c0392b;font-size:15px}
+textarea{width:100%;height:150px;font-size:14px;border:1px solid #ccc;border-radius:6px;padding:8px;box-sizing:border-box}
+.note{font-size:12px;color:#777;line-height:1.6}
+table{width:100%;border-collapse:collapse;font-size:13px}
+td,th{border-bottom:1px solid #eee;padding:6px 4px;text-align:left}
+td input{width:64px;font-size:14px;padding:5px}
+td input.nm{width:110px}
+</style>
+</head>
+<body>
+<header>
+<h1>越前店 発注アプリ</h1>
+<p>在庫を入れるだけで、発注量と発注文面が出ます</p>
+</header>
+<main>
+<div class="card">
+<div class="row">
+<label>何日分を確保する？</label>
+<select id="days">
+<option value="1">1日分</option>
+<option value="2" selected>2日分</option>
+<option value="3">3日分</option>
+<option value="4">4日分</option>
+<option value="5">5日分</option>
+<option value="7">7日分</option>
+</select>
+<label>曜日区分</label>
+<select id="kind">
+<option value="weekday">平日</option>
+<option value="weekend">土日</option>
+</select>
+</div>
+<p class="note">発注量 ＝ 1日の使用量 × 確保日数 − 現在庫（マイナスは0）。在庫は今日の営業終了時点の残りで入れてください。</p>
+</div>
+<div id="list"></div>
+<div class="card">
+<h2>発注文面（発注先ごと）</h2>
+<div id="texts"></div>
+</div>
+<div class="card">
+<h2>品目マスター（使用量の変更・追加）</h2>
+<p class="note">1日の使用量は開店5日間の実績から出した目安です。実態に合わせて直してください。変更はこのスマホに保存されます。</p>
+<div id="master"></div>
+<div class="row" style="margin-top:10px">
+<button class="sub small" onclick="addItem()">品目を追加</button>
+<button class="sub small" onclick="resetMaster()">初期値に戻す</button>
+</div>
+</div>
+</main>
+<script>
+var DEFAULT_ITEMS=[
+ {name:"極太麺",supplier:"臥龍",unit:"玉",weekday:115,weekend:110},
+ {name:"細麺",supplier:"臥龍",unit:"玉",weekday:14,weekend:21},
+ {name:"チャーシュー用肉",supplier:"シオタ",unit:"kg",weekday:6.5,weekend:7},
+ {name:"白ネギ",supplier:"シオタ",unit:"kg",weekday:1.2,weekend:1.2},
+ {name:"水菜",supplier:"シオタ",unit:"kg",weekday:1,weekend:1},
+ {name:"青ネギ",supplier:"シオタ",unit:"kg",weekday:0.2,weekend:0.3},
+ {name:"メンマ",supplier:"シオタ",unit:"kg",weekday:1.7,weekend:1.7},
+ {name:"フライドオニオン",supplier:"シオタ",unit:"kg",weekday:0.5,weekend:0.5},
+ {name:"刻みゆず",supplier:"シオタ",unit:"g",weekday:15,weekend:16},
+ {name:"卵（味玉用）",supplier:"シオタ",unit:"個",weekday:50,weekend:50},
+ {name:"背脂",supplier:"シオタ",unit:"kg",weekday:1,weekend:0.9},
+ {name:"まぜタレ",supplier:"本部",unit:"kg",weekday:3.7,weekend:3.6},
+ {name:"にんにく油",supplier:"本部",unit:"kg",weekday:1.8,weekend:1.7},
+ {name:"清湯（チンタン）",supplier:"自店仕込み",unit:"L",weekday:2.3,weekend:2},
+ {name:"白湯（パイタン）",supplier:"自店仕込み",unit:"L",weekday:3.9,weekend:5.9},
+ {name:"米",supplier:"シオタ",unit:"kg",weekday:5.2,weekend:6},
+ {name:"さば微粉末",supplier:"福島鰹",unit:"kg",weekday:0.32,weekend:0.32},
+ {name:"焼板海苔",supplier:"シオタ",unit:"枚",weekday:17,weekend:21},
+ {name:"刻みのり",supplier:"シオタ",unit:"g",weekday:48,weekend:48}
+];
+var KEY="echizenOrderV1";
+var state=load();
+function load(){
+ try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items)return s;}catch(e){}
+ return {items:JSON.parse(JSON.stringify(DEFAULT_ITEMS)),stock:{}};
+}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(state));}catch(e){alert("保存できませんでした");}}
+function fmt(n){return (Math.round(n*100)/100).toString();}
+function needOf(it){
+ var days=parseFloat(document.getElementById("days").value);
+ var kind=document.getElementById("kind").value;
+ var use=kind==="weekend"?it.weekend:it.weekday;
+ var stock=parseFloat(state.stock[it.name])||0;
+ var need=use*days-stock;
+ return need>0?need:0;
+}
+function render(){
+ var list=document.getElementById("list");list.innerHTML="";
+ var suppliers=[];
+ state.items.forEach(function(it){if(suppliers.indexOf(it.supplier)<0)suppliers.push(it.supplier);});
+ suppliers.forEach(function(sup){
+  var card=document.createElement("div");card.className="card";
+  var h=document.createElement("h2");h.textContent=sup;card.appendChild(h);
+  state.items.filter(function(it){return it.supplier===sup;}).forEach(function(it){
+   var kind=document.getElementById("kind").value;
+   var use=kind==="weekend"?it.weekend:it.weekday;
+   var div=document.createElement("div");div.className="item";
+   div.innerHTML='<div class="name">'+it.name+'<div class="use">1日 '+fmt(use)+it.unit+'</div></div>';
+   var inp=document.createElement("input");inp.type="number";inp.inputMode="decimal";
+   inp.placeholder="在庫";inp.value=state.stock[it.name]||"";
+   inp.oninput=function(){state.stock[it.name]=inp.value;save();renderTexts();updateNeeds();};
+   var unit=document.createElement("span");unit.textContent=it.unit;unit.style.fontSize="13px";
+   var need=document.createElement("div");need.className="need";need.id="need-"+it.name;
+   need.textContent="発注 "+fmt(needOf(it))+it.unit;
+   div.appendChild(inp);div.appendChild(unit);div.appendChild(need);
+   card.appendChild(div);
+  });
+  list.appendChild(card);
+ });
+ renderTexts();renderMaster();
+}
+function updateNeeds(){
+ state.items.forEach(function(it){
+  var el=document.getElementById("need-"+it.name);
+  if(el)el.textContent="発注 "+fmt(needOf(it))+it.unit;
+ });
+}
+function renderTexts(){
+ var box=document.getElementById("texts");box.innerHTML="";
+ var suppliers=[];
+ state.items.forEach(function(it){if(suppliers.indexOf(it.supplier)<0)suppliers.push(it.supplier);});
+ var today=new Date();
+ var ds=(today.getMonth()+1)+"/"+today.getDate();
+ suppliers.forEach(function(sup){
+  var lines=state.items.filter(function(it){return it.supplier===sup&&needOf(it)>0;})
+   .map(function(it){return "・"+it.name+" "+fmt(needOf(it))+it.unit;});
+  var wrap=document.createElement("div");wrap.style.marginBottom="14px";
+  var label=document.createElement("label");label.textContent=sup;
+  var ta=document.createElement("textarea");ta.readOnly=true;
+  ta.value=lines.length?("【越前店 発注 "+ds+"】\n"+lines.join("\n")+"\nよろしくお願いします。"):"発注なし";
+  var btn=document.createElement("button");btn.className="small";btn.textContent="文面をコピー";
+  btn.onclick=function(){ta.select();document.execCommand("copy");btn.textContent="コピーしました";setTimeout(function(){btn.textContent="文面をコピー";},1500);};
+  wrap.appendChild(label);wrap.appendChild(ta);wrap.appendChild(btn);
+  box.appendChild(wrap);
+ });
+}
+function renderMaster(){
+ var box=document.getElementById("master");
+ var html="<table><tr><th>品目</th><th>発注先</th><th>単位</th><th>平日/日</th><th>土日/日</th><th></th></tr>";
+ state.items.forEach(function(it,i){
+  html+="<tr>"
+   +'<td><input class="nm" value="'+it.name+'" onchange="editItem('+i+',\'name\',this.value)"></td>'
+   +'<td><input class="nm" value="'+it.supplier+'" onchange="editItem('+i+',\'supplier\',this.value)"></td>'
+   +'<td><input value="'+it.unit+'" onchange="editItem('+i+',\'unit\',this.value)"></td>'
+   +'<td><input type="number" step="any" value="'+it.weekday+'" onchange="editItem('+i+',\'weekday\',this.value)"></td>'
+   +'<td><input type="number" step="any" value="'+it.weekend+'" onchange="editItem('+i+',\'weekend\',this.value)"></td>'
+   +'<td><button class="sub small" onclick="delItem('+i+')">削除</button></td></tr>';
+ });
+ html+="</table>";
+ box.innerHTML=html;
+}
+function editItem(i,field,val){
+ if(field==="weekday"||field==="weekend")val=parseFloat(val)||0;
+ state.items[i][field]=val;save();render();
+}
+function delItem(i){if(confirm(state.items[i].name+" を削除しますか？")){state.items.splice(i,1);save();render();}}
+function addItem(){state.items.push({name:"新しい品目",supplier:"シオタ",unit:"個",weekday:1,weekend:1});save();render();}
+function resetMaster(){if(confirm("品目マスターを初期値に戻しますか？")){state.items=JSON.parse(JSON.stringify(DEFAULT_ITEMS));save();render();}}
+document.getElementById("days").onchange=render;
+document.getElementById("kind").onchange=render;
+render();
+</script>
+</body>
+</html>
