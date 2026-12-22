@@ -81,7 +81,6 @@ var DEFAULT_ITEMS=[
  {name:"極太麺 F-14MZ 180g",supplier:"臥龍",unit:"玉",weekday:115,weekend:110},
  {name:"細麺 A-22 140g",supplier:"臥龍",unit:"玉",weekday:14,weekend:21},
  {name:"ブラジル産シートベリー（豚バラ）",supplier:"関東日本フード",unit:"kg",weekday:5,weekend:5.5},
- {name:"ブラジル産豚肩ロース",supplier:"関東日本フード",unit:"kg",weekday:1.5,weekend:1.5},
  {name:"白ネギ（国産）L",supplier:"イッセイ",unit:"束",weekday:4,weekend:4},
  {name:"水菜",supplier:"イッセイ",unit:"束",weekday:5,weekend:5},
  {name:"もやし 200g",supplier:"イッセイ",unit:"袋",weekday:4,weekend:4},
@@ -138,18 +137,15 @@ var DEFAULT_ITEMS=[
  {name:"らーめん用目近 1kg",supplier:"福島鰹",unit:"袋",weekday:0.2,weekend:0.2},
  {name:"煮干 No.10",supplier:"福島鰹",unit:"kg",weekday:0.3,weekend:0.3},
  {name:"鶏もも肉（冷凍）",supplier:"サカイ・ミート",unit:"kg",weekday:1,weekend:1},
- {name:"豚うで ピクニック（冷凍）",supplier:"サカイ・ミート",unit:"kg",weekday:1.5,weekend:1.5},
- {name:"豚肩ロース SEARA（冷凍）",supplier:"サカイ・ミート",unit:"kg",weekday:1,weekend:1},
  {name:"女鶏かわ（冷）",supplier:"サカイ・ミート",unit:"kg",weekday:0.2,weekend:0.2},
  {name:"女鶏油（冷凍）",supplier:"サカイ・ミート",unit:"kg",weekday:0.2,weekend:0.2},
- {name:"カナダ産豚ピクニック（冷蔵）",supplier:"関東日本フード",unit:"kg",weekday:1.5,weekend:1.5},
  {name:"まぜタレ",supplier:"本部",unit:"kg",weekday:3.7,weekend:3.6},
  {name:"にんにく油",supplier:"本部",unit:"kg",weekday:1.8,weekend:1.7},
  {name:"清湯（チンタン）",supplier:"自店仕込み",unit:"L",weekday:2.3,weekend:2},
  {name:"白湯（パイタン）",supplier:"自店仕込み",unit:"L",weekday:3.9,weekend:5.9},
  {name:"さば微粉末（1mm）1kg",supplier:"福島鰹",unit:"袋",weekday:0.32,weekend:0.32}
 ];
-var KEY="echizenOrderV4";
+var KEY="echizenOrderV5";
 var state=load();
 function load(){
  try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items){if(!s.closed)s.closed={};return s;}}catch(e){}
