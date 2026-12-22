@@ -184,6 +184,26 @@ function inYearEnd(sup,d){
  var s=dateStr(d||new Date());
  return s>=r[0]&&s<=r[1];
 }
+function isStoreOpen(d){
+ var s=dateStr(d);
+ if(s>="2027-01-01"&&s<="2027-01-03")return false;
+ if(d.getDay()===1)return false;
+ return true;
+}
+function neededDaysYearEnd(sup){
+ var r=YEAR_END[sup];if(!r)return 0;
+ var today=new Date();today.setHours(0,0,0,0);
+ var start=new Date(r[0]+"T00:00:00");
+ var diff=(start-today)/86400000;
+ if(diff<0||diff>10)return 0;
+ var end=new Date(r[1]+"T00:00:00");
+ var next=new Date(end);next.setDate(next.getDate()+1);
+ var count=0;
+ for(var d=new Date(today);d<=next;d.setDate(d.getDate()+1)){
+  if(d>today&&isStoreOpen(d))count++;
+ }
+ return count;
+}
 function yearEndLabel(sup){
  var r=YEAR_END[sup];if(!r)return "";
  function f(x){var a=x.split("-");return parseInt(a[1])+"/"+parseInt(a[2]);}
@@ -237,6 +257,14 @@ function render(){
    var warn=document.createElement("p");warn.className="note";warn.style.color="#c0392b";warn.style.fontWeight="bold";
    warn.textContent="本日はこの業者の休みのため発注できません。次に発注できるのは "+nextOrderDay(sup)+" です。在庫入力はできます。";
    card.appendChild(warn);
+  }else{
+   var nd=neededDaysYearEnd(sup);
+   var selDays=parseFloat(document.getElementById("days").value);
+   if(nd>0&&selDays<nd){
+    var warn2=document.createElement("p");warn2.className="note";warn2.style.color="#c0392b";warn2.style.fontWeight="bold";
+    warn2.textContent="⚠ 年末年始休み（"+yearEndLabel(sup).replace("年末年始休み ","")+"）を挟むので、"+nd+"日分の確保が必要です。上の「確保日数」を"+nd+"日にしてください。";
+    card.appendChild(warn2);
+   }
   }
   state.items.filter(function(it){return it.supplier===sup;}).forEach(function(it){
    var kind=document.getElementById("kind").value;
