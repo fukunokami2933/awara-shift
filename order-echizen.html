@@ -144,13 +144,26 @@ var DEFAULT_ITEMS=[
  {name:"鶏もも肉（冷凍）",supplier:"サカイ・ミート",unit:"kg",weekday:1,weekend:1},
  {name:"女鶏かわ（冷）",supplier:"サカイ・ミート",unit:"kg",weekday:0.2,weekend:0.2},
  {name:"女鶏油（冷凍）",supplier:"サカイ・ミート",unit:"kg",weekday:0.2,weekend:0.2},
+ {name:"生ニンニクむき身 Lチルド 中国産 500g",supplier:"西原商会",unit:"袋",weekday:0.5,weekend:0.5},
+ {name:"ガラスープ 顆粒 1kg",supplier:"西原商会",unit:"袋",weekday:0.1,weekend:0.1},
+ {name:"グルソー 1kg",supplier:"西原商会",unit:"袋",weekday:0.2,weekend:0.2},
+ {name:"油葱酥（フライドオニオン）赤ねぎ 500g",supplier:"西原商会",unit:"袋",weekday:1,weekend:1},
+ {name:"いり胡麻 白 1kg",supplier:"西原商会",unit:"袋",weekday:0.05,weekend:0.05},
+ {name:"BASICブラックペッパー粗挽 1kg",supplier:"西原商会",unit:"袋",weekday:0.05,weekend:0.05},
+ {name:"BASICペッパー 1kg",supplier:"西原商会",unit:"袋",weekday:0.05,weekend:0.05},
+ {name:"上白糖 1kg",supplier:"西原商会",unit:"袋",weekday:0.3,weekend:0.3},
+ {name:"東丸醤油 薄口 1.8L",supplier:"西原商会",unit:"本",weekday:0.1,weekend:0.1},
+ {name:"BASIC片栗粉 1kg",supplier:"西原商会",unit:"袋",weekday:0.2,weekend:0.2},
+ {name:"食塩 5kg",supplier:"西原商会",unit:"袋",weekday:0.1,weekend:0.1},
+ {name:"精製塩 1kg",supplier:"西原商会",unit:"袋",weekday:0.1,weekend:0.1},
+ {name:"からっと生パン粉 中目 1kg",supplier:"西原商会",unit:"袋",weekday:0.1,weekend:0.1},
  {name:"まぜタレ",supplier:"本部",unit:"kg",weekday:3.7,weekend:3.6},
  {name:"にんにく油",supplier:"本部",unit:"kg",weekday:1.8,weekend:1.7},
  {name:"清湯（チンタン）",supplier:"自店仕込み",unit:"L",weekday:2.3,weekend:2},
  {name:"白湯（パイタン）",supplier:"自店仕込み",unit:"L",weekday:3.9,weekend:5.9},
  {name:"さば微粉末（1mm）1kg",supplier:"福島鰹",unit:"袋",weekday:0.32,weekend:0.32}
 ];
-var KEY="echizenOrderV5";
+var KEY="echizenOrderV6";
 var state=load();
 function load(){
  try{var s=JSON.parse(localStorage.getItem(KEY));if(s&&s.items){if(!s.closed)s.closed={};return s;}}catch(e){}
